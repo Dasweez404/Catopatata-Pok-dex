@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-11-29.2">
+<meta name="build" content="2026-11-29.3">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -381,6 +381,8 @@ body[data-tab=quiz] .fchips{display:none}
 .qr-owned{position:relative;margin-top:12px;font-weight:600;font-size:14px}.qr-owned.lock{opacity:.9}
 .qr-why{margin-top:16px;padding:14px 16px;border-radius:20px;background:var(--card);border:1px solid var(--line)}.qr-why h4{margin:0 0 8px;color:var(--mute);font-size:12.5px;text-transform:uppercase;letter-spacing:.5px}
 .qr-why ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.qr-why li{display:flex;gap:10px;align-items:center}.qr-why li span{font-size:22px}
+.qr-duo{display:flex;gap:10px;align-items:stretch;margin-top:16px;padding:14px 16px;border-radius:20px;background:var(--card);border:1px solid var(--line)}.qr-duo>div{flex:1}.qr-duo small{display:block;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.4px}.qr-duo b{display:block;margin-top:2px}.qr-duo .vs{flex:none;align-self:center;font-size:24px;color:var(--red);font-weight:800}
+.qz-mode u{text-decoration:none;font-weight:700}
 .qr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.qb{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
 .v-sheet.qz-fiche{display:block;overflow:visible;flex:none;padding:0;margin-top:10px}
 /* ---------- Biomes ---------- */
@@ -1680,9 +1682,9 @@ function setTab(t) {
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.v !== tab) { hap(8); sfx.tap(); setTab(b.dataset.v); } };
 function quizHome() {
   const h = qHist();
-  qbox().innerHTML = `<div class="qz qz-step"><div class="qz-hero"><div class="qz-ico">🧬</div><h2>Quel Pokémon es-tu ?</h2><p>${NQ} questions choisies pour toi parmi ${QZ_N}, <b>1025 résultats possibles</b>. Chaque Pokémon, même ceux que tu n’as pas encore débloqués, a sa chance de t’être attribué.</p>
-    <div class="qz-modes"><button class="qz-mode" data-m="you"><i>🪞</i><span><b>Qui suis-je ?</b><small>Découvre le Pokémon qui te ressemble</small></span></button>
-    <button class="qz-mode" data-m="mate"><i>🤝</i><span><b>Mon compagnon idéal</b><small>Celui qui t’accompagnerait dans l’aventure</small></span></button></div></div>
+  qbox().innerHTML = `<div class="qz qz-step"><div class="qz-hero"><div class="qz-ico">🧬</div><h2>Quel Pokémon es-tu ?</h2><p>${NQ} questions choisies pour toi parmi ${QZ_N}, <b>1025 résultats possibles</b>. Même les Pokémon que tu n’as pas encore débloqués ont leur chance.</p>
+    <div class="qz-modes"><button class="qz-mode" data-m="you"><i>🪞</i><span><b>Qui suis-je ?</b><small>Le Pokémon qui te <u>ressemble</u> : ton miroir</small></span></button>
+    <button class="qz-mode" data-m="mate"><i>🤝</i><span><b>Mon compagnon idéal</b><small>Celui qui te <u>complète</u> : il compense tes failles et partage ton quotidien</small></span></button></div></div>
     ${h.length ? `<h4 class="qz-h">Tes derniers résultats</h4><div class="qz-hist">${h.map(r => `<button data-id="${r.id}" data-m="${r.m}">${esc(P[r.id - 1][1])}<em>${r.m === 'mate' ? '🤝' : '🪞'}</em></button>`).join('')}</div>` : ''}</div>`;
   qbox().querySelectorAll('.qz-mode').forEach(b => b.onclick = () => { hap(10); sfx.pop(); quizStart(b.dataset.m); });
   qbox().querySelectorAll('.qz-hist button').forEach(b => b.onclick = async () => { await loadQuizAll(); qz = { mode: b.dataset.m, hist: [], i: 0, cur: -1 }; quizResult(+b.dataset.id, { from: 'hist' }); });
@@ -1690,27 +1692,27 @@ function quizHome() {
 let QZ_N = 16;
 async function loadQuizAll() { try { await loadQuiz(); await loadInfo(); QZ_N = QZ.q.length; } catch { qbox().innerHTML = '<div class="sh-load">Le quiz est indisponible (fichiers <b>quiz-data.json</b> / <b>pokedex-info.json</b> introuvables ou hors connexion).</div>'; throw 0; } }
 const NQ = 14; // nombre de questions posées (choisies parmi toute la banque)
-let QM = null;
-function quizModel() { // précalcul : score de chaque option pour chaque Pokémon, puis vraisemblance (softmax)
-  if (QM) return QM; const NN = 1025, nf = QZ.names.length, beta = QZ.beta || 2;
+let QM = {};
+function quizModel(mode = qz.mode) { // précalcul : score de chaque option pour chaque Pokémon, puis vraisemblance (softmax)
+  if (QM[mode]) return QM[mode]; const NN = 1025, nf = QZ.names.length, beta = QZ.beta || 2;
   const F = Array.from({ length: NN }, (_, i) => QZ.f[i + 1] || []), C = [], L = [];
-  QZ.q.forEach(q => { const rows = q.o.map(o => { const u = new Float32Array(nf); for (let k = 0; k < o.w.length; k += 2) u[o.w[k]] += o.w[k + 1];
+  QZ.q.forEach(q => { if (q.only && q.only !== mode) { C.push(null); L.push(null); return; } const rows = q.o.map(o => { const u = new Float32Array(nf), w = mode === 'mate' ? o.m : o.w; for (let k = 0; k < w.length; k += 2) u[w[k]] += w[k + 1];
       const r = new Float32Array(NN); for (let p = 0; p < NN; p++) { const f = F[p]; let s = 0; for (let k = 0; k < f.length; k += 2) s += u[f[k]] * f[k + 1]; r[p] = s; } return r; });
     const lg = rows.map(() => new Float32Array(NN));
     for (let p = 0; p < NN; p++) { let mx = -1e9; rows.forEach(r => mx = Math.max(mx, beta * r[p])); let z = 0; rows.forEach(r => z += Math.exp(beta * r[p] - mx)); const lz = Math.log(z) + mx; rows.forEach((r, a) => lg[a][p] = beta * r[p] - lz); }
     C.push(rows); L.push(lg); });
-  return QM = { C, L, NN };
+  return QM[mode] = { C, L, NN };
 }
 function quizPosterior(hist) { const { L, NN } = quizModel(), lp = new Float64Array(NN); hist.forEach(([q, a]) => { const l = L[q][a]; for (let p = 0; p < NN; p++) lp[p] += l[p]; });
   let mx = -1e9; for (let p = 0; p < NN; p++) mx = Math.max(mx, lp[p]); let z = 0; const post = new Float64Array(NN); for (let p = 0; p < NN; p++) { post[p] = Math.exp(lp[p] - mx); z += post[p]; } for (let p = 0; p < NN; p++) post[p] /= z; return { lp, post }; }
 function quizNextQuestion(hist) { // question la plus informative vu ce qu’on sait déjà (gain d’information)
   const { L, NN } = quizModel(), { post } = quizPosterior(hist), asked = new Set(hist.map(h => h[0])); let best = -1, bq = -1;
-  for (let q = 0; q < QZ.q.length; q++) { if (asked.has(q)) continue; let H = 0, Hc = 0;
+  for (let q = 0; q < QZ.q.length; q++) { if (asked.has(q) || !L[q]) continue; let H = 0, Hc = 0;
     for (let a = 0; a < L[q].length; a++) { const l = L[q][a]; let pm = 0; for (let p = 0; p < NN; p++) { const e = Math.exp(l[p]); pm += post[p] * e; Hc += post[p] * e * l[p]; } if (pm > 0) H -= pm * Math.log(pm); }
     const ig = H + Hc; if (ig > best) { best = ig; bq = q; } }
   return bq;
 }
-async function quizStart(mode) { qbox().innerHTML = '<div class="sh-load">Préparation du quiz…</div>'; try { await loadQuizAll(); } catch { return; } await new Promise(r => setTimeout(r, 30)); quizModel(); qz = { mode, hist: [], i: 0, cur: -1 }; quizAsk(); }
+async function quizStart(mode) { qbox().innerHTML = '<div class="sh-load">Préparation du quiz…</div>'; try { await loadQuizAll(); } catch { return; } await new Promise(r => setTimeout(r, 30)); qz = { mode, hist: [], i: 0, cur: -1 }; quizModel(mode); quizAsk(); }
 function quizAsk() {
   const n = NQ; if (qz.hist.length >= n) return quizCards();
   qz.cur = quizNextQuestion(qz.hist); const q = QZ.q[qz.cur], title = qz.mode === 'mate' ? q.mate : q.you, i = qz.hist.length;
@@ -1724,7 +1726,7 @@ function quizAsk() {
 function quizRanking(hist) { const { post } = quizPosterior(hist); return Array.from(post, (p, i) => [i + 1, p]).sort((a, b) => b[1] - a[1]); }
 function quizAffinity(id, hist) {
   const { C } = quizModel(), p = id - 1; let tot = 0, best = 0; const per = [];
-  hist.forEach(([q, a]) => { const sc = C[q].map(r => r[p]), mx = Math.max(...sc), mn = Math.min(...sc), got = sc[a]; tot += got - mn; best += mx - mn; per.push({ qi: q, a, got: got - mn, best: mx - mn }); });
+  hist.forEach(([q, a]) => { if (!C[q]) return; const sc = C[q].map(r => r[p]), mx = Math.max(...sc), mn = Math.min(...sc), got = sc[a]; tot += got - mn; best += mx - mn; per.push({ qi: q, a, got: got - mn, best: mx - mn }); });
   return { pct: best ? tot / best : 0, per };
 }
 const sizeWord = h => h < 5 ? 'minuscule' : h < 10 ? 'petit' : h < 20 ? 'de taille moyenne' : h < 35 ? 'grand' : 'colossal';
@@ -1745,12 +1747,19 @@ function quizResult(id, opt = {}) {
   if (!opt.from && aff) { const h = qHist().filter(r => !(r.id === id && r.m === qz.mode)); h.unshift({ id, m: qz.mode, t: Date.now() }); ls.set('qzh', JSON.stringify(h.slice(0, 8))); }
   const others = aff ? quizDistinct(quizRanking(qz.hist), 6).filter(x => x !== id && INFO.s[x].ch !== d.ch).slice(0, 4) : [];
   const c1 = TYPES[types[0]][1], c2 = TYPES[types[1] || types[0]][1], mode = mate ? 'Ton compagnon idéal' : 'Tu es';
+  const axL = ['chaleureux·se', 'combatif·ve', 'paisible', 'rusé·e', 'espiègle', 'mystérieux·se', 'libre', 'protecteur·rice'], psI = QZ.names.map((n, k) => n.startsWith('PS') ? ['soc', 'fier', 'calm', 'mind', 'play', 'dark', 'free', 'guard'].indexOf(n.slice(2)) : -1);
+  const youP = new Array(8).fill(0); qz.hist.forEach(([q, a]) => { const w = QZ.q[q].o[a].w; for (let k = 0; k < w.length; k += 2) if (psI[w[k]] >= 0) youP[psI[w[k]]] += w[k + 1]; });
+  const mP = new Array(8).fill(0), fi = QZ.f[id] || []; for (let k = 0; k < fi.length; k += 2) if (psI[fi[k]] >= 0) mP[psI[fi[k]]] += fi[k + 1];
+  const topAx = (v, n) => v.map((x, i) => [i, x]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
+  const BEN = ['Une loyauté sans faille', 'Du courage quand ça devient difficile', 'Un havre de paix après les tempêtes', 'De précieux conseils et un esprit vif', 'De la bonne humeur au quotidien', 'Une part de mystère à partager', 'L’appel de l’aventure et de l’inconnu', 'Une protection de tous les instants'];
+  const youAx = topAx(youP, 2), mAx = topAx(mP, 2), duo = qz.hist.length ? `<div class="qr-duo"><div><small>${mate ? 'Toi' : 'Ton tempérament'}</small><b>${youAx.map(i => axL[i]).join(' · ') || '—'}</b></div>${mate ? `<div class="vs">+</div><div><small>${esc(fr)}</small><b>${mAx.map(i => axL[i]).join(' · ') || '—'}</b></div>` : ''}</div>` : '';
+  const benefits = mate && mAx.length ? `<div class="qr-why"><h4>Ce qu’il t’apporte</h4><ul>${mAx.map(i => `<li><span>${['🤝', '🔥', '🕊️', '🧠', '🎈', '🌙', '🧭', '🛡️'][i]}</span>${BEN[i]}</li>`).join('')}</ul></div>` : '';
   qbox().innerHTML = `<div class="qz qz-res"><div class="qr-hero" style="--c1:${c1};--c2:${c2}"><div class="qr-orb"></div><div class="qr-kicker">${mode}</div>
     ${it ? `<img class="qr-img" src="${it.url}" alt="">` : `<div class="qr-ph"><span>${types.map(t => TEMOJI[t]).join('')}</span><b>?</b></div>`}
     <h2 class="qr-name">${esc(fr)}</h2><div class="qr-sub">#${pad(id)} · ${esc(d.g)}${fr !== en ? ' · ' + esc(en) : ''}</div>
     <div class="qr-chips">${types.map(t => `<span class="tchip" style="background:${TYPES[t][1]}">${TEMOJI[t]} ${TYPES[t][0]}</span>`).join('')}${pct ? `<span class="qr-aff">✨ Affinité ${pct} %</span>` : ''}</div>
     ${it ? '<div class="qr-owned">✅ Dans ta collection</div>' : '<div class="qr-owned lock">🔒 Pas encore dans ta collection</div>'}</div>
-    ${reasons ? `<div class="qr-why"><h4>Pourquoi ?</h4><ul>${reasons}</ul></div>` : ''}
+    ${duo}${benefits}${reasons ? `<div class="qr-why"><h4>${mate ? 'Pourquoi vous irez bien ensemble' : 'Pourquoi toi ?'}</h4><ul>${reasons}</ul></div>` : ''}
     <div class="qr-actions"><button class="btn gold" id="qshare">📤 Partager</button>${it ? '<button class="btn qb" id="qopen">🎴 Voir dans ma collection</button>' : '<button class="btn qb" id="qadd">＋ Ajouter son sticker</button>'}<button class="btn qb" id="qagain">🔁 Rejouer</button></div>
     ${others.length ? `<h4 class="qz-h">Aussi proches de toi</h4><div class="qz-hist">${others.map(o => `<button data-id="${o}">${esc(P[o - 1][1])}${store.items.has(o) ? '<em>✅</em>' : '<em>🔒</em>'}</button>`).join('')}</div>` : ''}
     <div class="v-sheet qz-fiche">${ficheSections(id)}</div></div>`;
