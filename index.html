@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-11-29.4">
+<meta name="build" content="2026-11-30.1">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1695,9 +1695,9 @@ function quizHome() {
   $('#qgo').onclick = () => { hap(10); sfx.pop(); quizStart(); };
   qbox().querySelectorAll('.qz-hist button').forEach(b => b.onclick = async () => { await loadQuizAll(); qz = { mode: b.dataset.m, hist: [], i: 0, cur: -1, picks: {} }; quizResult(+b.dataset.id, { from: 'hist' }); });
 }
-let QZ_N = 16;
+let QZ_N = 48;
 async function loadQuizAll() { try { await loadQuiz(); await loadInfo(); QZ_N = QZ.q.length; } catch { qbox().innerHTML = '<div class="sh-load">Le quiz est indisponible (fichiers <b>quiz-data.json</b> / <b>pokedex-info.json</b> introuvables ou hors connexion).</div>'; throw 0; } }
-const NQ = 16; // nombre de questions posées (choisies parmi toute la banque)
+const NQ = 18; // nombre de questions posées (choisies parmi toute la banque)
 let QM = {};
 function quizModel(mode = qz.mode) { // précalcul : score de chaque option pour chaque Pokémon, puis vraisemblance (softmax)
   if (QM[mode]) return QM[mode]; const NN = 1025, nf = QZ.names.length, beta = QZ.beta || 2;
