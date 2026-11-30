@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-11-30.2">
+<meta name="build" content="2026-11-30.4">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -373,6 +373,10 @@ body[data-tab=quiz] .fchips{display:none}
 .qr-kicker{position:relative;letter-spacing:2px;text-transform:uppercase;font-size:13px;font-weight:700;opacity:.85}
 .qr-img{position:relative;width:min(70%,300px);max-height:300px;object-fit:contain;margin:10px auto 0;display:block;filter:drop-shadow(4px 8px 6px rgba(0,0,0,.45));animation:float 3.2s ease-in-out infinite}
 .qr-ph{position:relative;width:200px;height:200px;margin:12px auto 0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);border:3px dashed rgba(255,255,255,.5);animation:float 3.2s ease-in-out infinite}
+.qc-img{width:78%;aspect-ratio:1;object-fit:contain;filter:brightness(0) opacity(.55) drop-shadow(0 6px 10px rgba(0,0,0,.35));transition:filter .6s,transform .6s var(--ease)}
+.qc.chosen .qc-img{filter:none;transform:scale(1.08) rotate(-3deg)}.qc:hover .qc-img{filter:brightness(0) opacity(.7)}
+.qp-img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(2px 3px 2px rgba(0,0,0,.35))}
+.qz-chip{display:block;margin:14px auto 0;padding:5px 14px;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);font-size:13px;font-weight:500}
 .qr-ph span{position:absolute;top:18px;font-size:30px}.qr-ph b{font-size:96px;opacity:.9;text-shadow:0 6px 16px rgba(0,0,0,.4)}
 .qr-name{position:relative;margin:8px 0 2px;font-size:38px;font-weight:800;text-shadow:0 3px 10px rgba(0,0,0,.4)}
 .qr-sub{position:relative;opacity:.85;font-size:14px}
@@ -513,6 +517,7 @@ body[data-mode=explorer] .slot.empty:hover{transform:none;border-color:var(--lin
       <input type="file" id="impf" accept=".pkdx,.json,application/json,application/octet-stream" hidden>
       <button class="btn" id="cloudbtn" hidden title="Envoyer une sauvegarde vers Drive, mail…">☁️<span class="olbl"> Envoyer ma sauvegarde</span></button>
       <button class="btn prof-only" id="autobtn" title="Le fichier choisi est mis à jour automatiquement">📁 Auto-sauvegarde dans un fichier</button>
+      <button class="btn" id="qimgbtn" title="Images affichées dans le quiz : artworks officiels ou tes propres stickers"></button>
       <button class="btn tg" id="tghap" title="Vibrations">📳 Vibrations</button><button class="btn tg" id="tgsfx" title="Sons">🔊 Sons</button>
       <div class="bkinfo prof-only" id="bkinfo"></div>
       </div>
@@ -1588,10 +1593,10 @@ async function shareBlob(blob, name, text) {
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Mon Pokédex', text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); toast('🖼 Image téléchargée');
 }
-const imgFrom = url => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+const imgFrom = url => new Promise((res, rej) => { const i = new Image(); if (/^https?:/.test(url)) i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = url; });
 const rrect = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-async function renderCard(id) {
-  const [, fr, , , , , types] = P[id - 1], it = store.items.get(id); if (!it) return null;
+async function renderCard(id, srcUrl) {
+  const [, fr, , , , , types] = P[id - 1], it = srcUrl ? { url: srcUrl } : store.items.get(id); if (!it) return null;
   try { await document.fonts.load('800 90px "Bricolage Grotesque"'); } catch {}
   let genus = ''; try { await loadInfo(); genus = INFO.s[id].g; } catch {}
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), c1 = TYPES[types[0]][1], c2 = TYPES[types[1] || types[0]][1];
@@ -1675,6 +1680,11 @@ $('#cloudbtn').onclick; // (reste masqué si le partage de fichiers n'est pas di
 
 
 /* ---------- Quiz : quel Pokémon es-tu / quel compagnon idéal ? ---------- */
+const ART = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`; // artworks officiels (Ken Sugimori & Cie)
+let qimg = ls.get('qimg', 'art') === 'sticker' ? 'sticker' : 'art';
+const quizPic = id => qimg === 'art' ? ART(id) : (store.items.get(id) ? store.items.get(id).url : null);
+const QPH = '<div class="qr-ph"><b>?</b></div>';
+function setQimg(v) { qimg = v; ls.set('qimg', v); const b = $('#qimgbtn'); if (b) { b.textContent = qimg === 'art' ? '🖼 Images du quiz : artworks officiels' : '🖼 Images du quiz : mes stickers'; b.classList.toggle('on', qimg === 'sticker'); } const h = $('#qimgchip'); if (h) h.textContent = qimg === 'art' ? '🖼 Artworks officiels · changer' : '🖼 Mes stickers · changer'; }
 let QZ = null; const loadQuiz = () => QZ ? Promise.resolve(QZ) : fetch('quiz-data.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => QZ = j);
 const AXW = ['chaleureux', 'combatif', 'paisible', 'rusé', 'espiègle', 'mystérieux', 'libre', 'protecteur'];
 let qz = { mode: 'you', hist: [], i: 0, cur: -1, picks: {} }, tab = 'grid';
@@ -1690,12 +1700,13 @@ function quizHome() {
   const h = qHist();
   qbox().innerHTML = `<div class="qz qz-step"><div class="qz-hero"><div class="qz-ico">🧬</div><h2>Quel Pokémon es-tu ?<br><small>… et lequel t’accompagnerait ?</small></h2><p>${NQ} questions choisies pour toi parmi ${QZ_N}, et <b>deux résultats</b> parmi les 1025 Pokémon, y compris ceux que tu n’as pas encore débloqués.</p>
     <div class="qz-duoint"><div><i>🪞</i><b>Qui tu es</b><small>Le Pokémon qui te <u>ressemble</u></small></div><span>+</span><div><i>🤝</i><b>Ton compagnon</b><small>Celui qui te <u>complète</u></small></div></div>
-    <button class="btn gold qz-go" id="qgo">🧬 Commencer le quiz</button></div>
+    <button class="btn gold qz-go" id="qgo">🧬 Commencer le quiz</button><button class="qz-chip" id="qimgchip"></button></div>
     ${h.length ? `<h4 class="qz-h">Tes derniers résultats</h4><div class="qz-hist">${h.map(r => `<button data-id="${r.id}" data-m="${r.m}">${esc(P[r.id - 1][1])}<em>${r.m === 'mate' ? '🤝' : '🪞'}</em></button>`).join('')}</div>` : ''}</div>`;
   $('#qgo').onclick = () => { hap(10); sfx.pop(); quizStart(); };
+  $('#qimgchip').onclick = () => setQimg(qimg === 'art' ? 'sticker' : 'art'); setQimg(qimg);
   qbox().querySelectorAll('.qz-hist button').forEach(b => b.onclick = async () => { await loadQuizAll(); qz = { mode: b.dataset.m, hist: [], i: 0, cur: -1, picks: {} }; quizResult(+b.dataset.id, { from: 'hist' }); });
 }
-let QZ_N = 47;
+let QZ_N = 41;
 async function loadQuizAll() { try { await loadQuiz(); await loadInfo(); QZ_N = QZ.q.length; } catch { qbox().innerHTML = '<div class="sh-load">Le quiz est indisponible (fichiers <b>quiz-data.json</b> / <b>pokedex-info.json</b> introuvables ou hors connexion).</div>'; throw 0; } }
 const NQ = 18; // nombre de questions posées (choisies parmi toute la banque)
 let QM = {};
@@ -1712,12 +1723,12 @@ function quizModel(mode = qz.mode) { // précalcul : score de chaque option pour
 function quizPosterior(hist, md = qz.mode) { const { L, NN } = quizModel(md), lp = new Float64Array(NN); hist.forEach(([q, a]) => { if (!L[q]) return; const l = L[q][a]; for (let p = 0; p < NN; p++) lp[p] += l[p]; });
   let mx = -1e9; for (let p = 0; p < NN; p++) mx = Math.max(mx, lp[p]); let z = 0; const post = new Float64Array(NN); for (let p = 0; p < NN; p++) { post[p] = Math.exp(lp[p] - mx); z += post[p]; } for (let p = 0; p < NN; p++) post[p] /= z; return { lp, post }; }
 function quizNextQuestion(hist) { // question la plus informative pour les DEUX résultats (qui tu es + compagnon)
-  const asked = new Set(hist.map(h => h[0])), tot = new Float64Array(QZ.q.length);
+  const asked = new Set(hist.map(h => h[0])), tot = new Float64Array(QZ.q.length), grp = new Set(hist.map(h => QZ.q[h[0]].excl).filter(Boolean));
   for (const md of ['you', 'mate']) { const { L, NN } = quizModel(md), { post } = quizPosterior(hist, md);
-    for (let q = 0; q < QZ.q.length; q++) { if (asked.has(q) || !L[q]) continue; let H = 0, Hc = 0;
+    for (let q = 0; q < QZ.q.length; q++) { if (asked.has(q) || !L[q] || (QZ.q[q].excl && grp.has(QZ.q[q].excl))) continue; let H = 0, Hc = 0;
       for (let a = 0; a < L[q].length; a++) { const l = L[q][a]; let pm = 0; for (let p = 0; p < NN; p++) { const e = Math.exp(l[p]); pm += post[p] * e; Hc += post[p] * e * l[p]; } if (pm > 0) H -= pm * Math.log(pm); }
       tot[q] += H + Hc; } }
-  let best = -1, bq = -1; for (let q = 0; q < QZ.q.length; q++) if (!asked.has(q) && tot[q] > best) { best = tot[q]; bq = q; } return bq;
+  let best = -1, bq = -1; for (let q = 0; q < QZ.q.length; q++) if (!asked.has(q) && !(QZ.q[q].excl && grp.has(QZ.q[q].excl)) && tot[q] > best) { best = tot[q]; bq = q; } return bq;
 }
 async function quizStart() { qbox().innerHTML = '<div class="sh-load">Préparation du quiz…</div>'; try { await loadQuizAll(); } catch { return; } await new Promise(r => setTimeout(r, 30)); qz = { mode: 'you', hist: [], i: 0, cur: -1, picks: {} }; quizModel('you'); quizModel('mate'); quizAsk(); }
 function quizAsk() {
@@ -1742,7 +1753,7 @@ function quizCards() {
   const n = NQ, top = quizDistinct(quizRanking(qz.hist), 5).sort(() => Math.random() - .5);
   qbox().innerHTML = `<div class="qz"><div class="qz-top"><button class="qz-back" aria-label="Retour">←</button><div class="qz-prog"><i style="width:${n / (n + 1) * 100}%"></i></div><span>${n + 1}/${n + 1}</span></div>
     <div class="qz-step"><h3 class="qz-q">${qz.mode === 'mate' ? 'Et maintenant : cinq cartes mystères pourraient t’accompagner. Laquelle choisis-tu pour compagnon ?' : 'Presque fini : cinq cartes mystères te ressemblent. Laquelle te parle le plus ?'}</h3><div class="qz-cards">${top.map((id, k) => { const d = INFO.s[id], t = P[id - 1][6], pa = QZ.pa[id];
-      return `<button class="qc" data-id="${id}" style="--tc:${TYPES[t[0]][1]};--tc2:${TYPES[t[1] || t[0]][1]};--d:${k * 70}ms"><div class="qc-q">?</div><div class="qc-t">${t.map(x => TEMOJI[x]).join('')}${d.bi && d.bi[0] ? BIOMES[d.bi[0]][1] : ''}</div><div class="qc-w">${pa >= 0 ? AXW[pa] : 'énigmatique'}<br>${sizeWord(d.h)}</div></button>`; }).join('')}</div></div></div>`;
+      return `<button class="qc" data-id="${id}" style="--tc:${TYPES[t[0]][1]};--tc2:${TYPES[t[1] || t[0]][1]};--d:${k * 70}ms">${qimg === 'art' ? `<img class="qc-img" src="${ART(id)}" alt="" onerror="this.outerHTML='<div class=&quot;qc-q&quot;>?</div>'">` : '<div class="qc-q">?</div>'}<div class="qc-t">${t.map(x => TEMOJI[x]).join('')}${d.bi && d.bi[0] ? BIOMES[d.bi[0]][1] : ''}</div><div class="qc-w">${pa >= 0 ? AXW[pa] : 'énigmatique'}<br>${sizeWord(d.h)}</div></button>`; }).join('')}</div></div></div>`;
   qbox().querySelector('.qz-back').onclick = () => { if (qz.mode === 'mate') { qz.mode = 'you'; quizCards(); } else { qz.hist.pop(); quizAsk(); } };
   qbox().querySelectorAll('.qc').forEach(b => b.onclick = () => { hap([12, 30, 20]); sfx.pop(); qbox().querySelectorAll('.qc').forEach(c => c.classList.toggle('lost', c !== b)); b.classList.add('chosen'); setTimeout(() => quizResult(+b.dataset.id), reduce ? 0 : 750); });
   scrollTo({ top: 0, behavior: 'smooth' });
@@ -1753,7 +1764,7 @@ function quizResult(id, opt = {}) {
   const reasons = aff ? aff.per.filter(p => p.best > 0 && p.got / p.best >= .75).sort((a, b) => b.got - a.got).slice(0, 4).map(p => { const o = QZ.q[p.qi].o[p.a]; return `<li><span>${o.e}</span>${esc(o.l)}</li>`; }).join('') : '';
   if (!opt.from && aff) { const h = qHist().filter(r => !(r.id === id && r.m === qz.mode)); h.unshift({ id, m: qz.mode, t: Date.now() }); ls.set('qzh', JSON.stringify(h.slice(0, 8))); }
   const others = aff ? quizDistinct(quizRanking(qz.hist), 6).filter(x => x !== id && INFO.s[x].ch !== d.ch).slice(0, 4) : [];
-  const c1 = TYPES[types[0]][1], c2 = TYPES[types[1] || types[0]][1], mode = mate ? 'Ton compagnon idéal' : 'Tu es';
+  const c1 = TYPES[types[0]][1], c2 = TYPES[types[1] || types[0]][1], mode = mate ? 'Ton compagnon idéal' : 'Tu es', pic = quizPic(id);
   const axL = ['chaleureux·se', 'combatif·ve', 'paisible', 'rusé·e', 'espiègle', 'mystérieux·se', 'libre', 'protecteur·rice'], psI = QZ.names.map((n, k) => n.startsWith('PS') ? ['soc', 'fier', 'calm', 'mind', 'play', 'dark', 'free', 'guard'].indexOf(n.slice(2)) : -1);
   const youP = new Array(8).fill(0); qz.hist.forEach(([q, a]) => { const w = QZ.q[q].o[a].w; for (let k = 0; k < w.length; k += 2) if (psI[w[k]] >= 0) youP[psI[w[k]]] += w[k + 1]; });
   const mP = new Array(8).fill(0), fi = QZ.f[id] || []; for (let k = 0; k < fi.length; k += 2) if (psI[fi[k]] >= 0) mP[psI[fi[k]]] += fi[k + 1];
@@ -1763,10 +1774,10 @@ function quizResult(id, opt = {}) {
   const benefits = mate && mAx.length ? `<div class="qr-why"><h4>Ce qu’il t’apporte</h4><ul>${mAx.map(i => `<li><span>${['🤝', '🔥', '🕊️', '🧠', '🎈', '🌙', '🧭', '🛡️'][i]}</span>${BEN[i]}</li>`).join('')}</ul></div>` : '';
   const live = !opt.from;
   const next = !mate && qz.hist.length && live ? '<button class="btn gold" id="qnext">🤝 Et ton compagnon idéal ?</button>' : '';
-  const pk = qz.picks || {}, pbtn = (m, i, lbl, ico) => `<button data-id="${i}" data-m="${m}" class="${m === qz.mode ? 'on' : ''}"><i>${ico}</i><small>${lbl}</small><b>${esc(P[i - 1][1])}</b></button>`;
+  const pk = qz.picks || {}, pbtn = (m, i, lbl, ico) => { const pp = quizPic(i); return `<button data-id="${i}" data-m="${m}" class="${m === qz.mode ? 'on' : ''}">${pp ? `<img class="qp-img" src="${pp}" alt="" onerror="this.remove()">` : `<i>${ico}</i>`}<small>${lbl}</small><b>${esc(P[i - 1][1])}</b></button>`; };
   const pair = pk.you && pk.mate && qz.hist.length ? `<h4 class="qz-h">Ton duo</h4><div class="qr-pair">${pbtn('you', pk.you, 'Toi', '🪞')}<span>+</span>${pbtn('mate', pk.mate, 'Compagnon', '🤝')}</div>` : '';
   qbox().innerHTML = `<div class="qz qz-res"><div class="qr-hero" style="--c1:${c1};--c2:${c2}"><div class="qr-orb"></div><div class="qr-kicker">${mode}</div>
-    ${it ? `<img class="qr-img" src="${it.url}" alt="">` : `<div class="qr-ph"><span>${types.map(t => TEMOJI[t]).join('')}</span><b>?</b></div>`}
+    ${pic ? `<img class="qr-img" src="${pic}" alt="" onerror="this.outerHTML=QPH">` : `<div class="qr-ph"><span>${types.map(t => TEMOJI[t]).join('')}</span><b>?</b></div>`}
     <h2 class="qr-name">${esc(fr)}</h2><div class="qr-sub">#${pad(id)} · ${esc(d.g)}${fr !== en ? ' · ' + esc(en) : ''}</div>
     <div class="qr-chips">${types.map(t => `<span class="tchip" style="background:${TYPES[t][1]}">${TEMOJI[t]} ${TYPES[t][0]}</span>`).join('')}${pct ? `<span class="qr-aff">✨ Affinité ${pct} %</span>` : ''}</div>
     ${it ? '<div class="qr-owned">✅ Dans ta collection</div>' : '<div class="qr-owned lock">🔒 Pas encore dans ta collection</div>'}</div>
@@ -1790,10 +1801,12 @@ function quizResult(id, opt = {}) {
 const mode_ = () => mode;
 async function quizShare(id, mate) {
   const txt = mate ? `Mon compagnon Pokémon idéal : ${P[id - 1][1]} !` : `Au quiz Pokédex, je suis ${P[id - 1][1]} !`;
-  if (store.items.has(id)) { toast('🖼 Création de la carte…', null, null, 1500); const b = await renderCard(id); if (b) return shareBlob(b, `quiz-${P[id - 1][2].toLowerCase()}.png`, txt); }
+  const pic = quizPic(id); if (pic) { toast('🖼 Création de la carte…', null, null, 1500); let b = null; try { b = await renderCard(id, pic); } catch {} if (!b && store.items.has(id)) b = await renderCard(id); if (b) return shareBlob(b, `quiz-${P[id - 1][2].toLowerCase()}.png`, txt); }
   try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast('📋 Texte copié'); } } catch {}
 }
 
+$('#qimgbtn').onclick = () => { setQimg(qimg === 'art' ? 'sticker' : 'art'); toast(qimg === 'art' ? '🖼 Quiz : artworks officiels' : '🖼 Quiz : tes propres stickers (? si pas encore débloqué)'); };
+setQimg(qimg);
 /* ---------- Appli installable, hors ligne, mises à jour ---------- */
 const BUILD = document.querySelector('meta[name=build]')?.content;
 async function checkUpdate() {
