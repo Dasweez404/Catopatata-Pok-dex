@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-01.3">
+<meta name="build" content="2026-12-02.1">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -545,7 +545,7 @@ body[data-mode=explorer] .slot.empty:hover{transform:none;border-color:var(--lin
       <button class="btn icon" id="theme" title="Thème clair / sombre">🌓<span class="olbl"> Thème</span></button>
       <button class="btn icon prof-only" id="exp" title="Exporter ma collection (fichier .pkdx à importer dans un autre navigateur)">⬇<span class="olbl"> Sauvegarder</span></button>
       <button class="btn icon prof-only" id="imp" title="Importer une sauvegarde (.pkdx)">⬆<span class="olbl"> Restaurer</span></button>
-      <input type="file" id="impf" accept=".pkdx,.json,application/json,application/octet-stream" hidden>
+      <input type="file" id="impf" hidden>
       <button class="btn" id="cloudbtn" hidden title="Envoyer une sauvegarde vers Drive, mail…">☁️<span class="olbl"> Envoyer ma sauvegarde</span></button>
       <button class="btn prof-only" id="autobtn" title="Le fichier choisi est mis à jour automatiquement">📁 Auto-sauvegarde dans un fichier</button>
       <button class="btn" id="qimgbtn" title="Images affichées dans le quiz : artworks officiels ou tes propres stickers"></button>
@@ -1273,12 +1273,13 @@ $('#impf').onchange = async e => {
       for (const en of head.entries) { const blob = f.slice(off, off + en.size, en.type); off += en.size; const key = /^\d+$/.test(String(en.key)) ? +en.key : String(en.key);
         await putV(key, blob, en.label || ''); touched.add(+String(key).split(':')[0]); n++; }
     } else { // anciennes sauvegardes .json
-      const j = JSON.parse(await f.text());
+      let j; try { j = JSON.parse(await f.text()); } catch { toast(`❌ « ${f.name} » n’est pas une sauvegarde Pokédex (${(f.size / 1024).toFixed(0)} Ko). Choisis le fichier .pkdx téléchargé par ⬇.`, null, null, 8000); return; }
+      if (!j.stickers && !j.alts) { toast(`❌ « ${f.name} » ne contient pas de stickers.`, null, null, 6000); return; }
       for (const [id, url] of Object.entries(j.stickers || {})) { await putV(+id, await (await fetch(url)).blob()); touched.add(+id); n++; }
       for (const [key, a] of Object.entries(j.alts || {})) { await putV(key, await (await fetch(a.img)).blob(), a.label || ''); touched.add(+key.split(':')[0]); n++; }
     }
     touched.forEach(id => paint(+id, true)); refresh(); bk.done(); toast(`✅ ${n} image(s) restaurée(s)`);
-  } catch (err) { console.error(err); toast('❌ Fichier de sauvegarde invalide'); }
+  } catch (err) { console.error(err); toast(`❌ Restauration impossible : ${err && err.message ? err.message : 'fichier invalide'}`, null, null, 8000); }
 };
 
 /* ---------- Ombre portée (réglage global) ---------- */
