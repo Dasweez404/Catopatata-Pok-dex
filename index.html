@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-02.2">
+<meta name="build" content="2026-12-02.3">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -551,7 +551,6 @@ body[data-mode=explorer] .slot.empty:hover{transform:none;border-color:var(--lin
       <input type="file" id="impf" hidden>
       <button class="btn" id="cloudbtn" hidden title="Envoyer une sauvegarde vers Drive, mail…">☁️<span class="olbl"> Envoyer ma sauvegarde</span></button>
       <button class="btn prof-only" id="autobtn" title="Le fichier choisi est mis à jour automatiquement">📁 Auto-sauvegarde dans un fichier</button>
-      <button class="btn" id="qimgbtn" title="Images affichées dans le quiz : artworks officiels ou tes propres stickers"></button>
       <button class="btn tg" id="tghap" title="Vibrations">📳 Vibrations</button><button class="btn tg" id="tgsfx" title="Sons">🔊 Sons</button>
       <div class="bkinfo prof-only" id="bkinfo"></div>
       </div>
@@ -1727,7 +1726,7 @@ const ART = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/spri
 let qimg = ls.get('qimg', 'art') === 'sticker' ? 'sticker' : 'art';
 const quizPic = id => qimg === 'art' ? ART(id) : (store.items.get(id) ? store.items.get(id).url : null);
 const QPH = '<div class="qr-ph"><b>?</b></div>';
-function setQimg(v) { qimg = v; ls.set('qimg', v); const b = $('#qimgbtn'); if (b) { b.textContent = qimg === 'art' ? '🖼 Images du quiz : artworks officiels' : '🖼 Images du quiz : mes stickers'; b.classList.toggle('on', qimg === 'sticker'); } const h = $('#qimgchip'); if (h) h.textContent = qimg === 'art' ? '🖼 Artworks officiels · changer' : '🖼 Mes stickers · changer'; }
+function setQimg(v) { qimg = v; ls.set('qimg', v); const h = $('#qimgchip'); if (h) h.textContent = qimg === 'art' ? '🖼 Artworks officiels · changer' : '🖼 Mes stickers · changer'; }
 let QZ = null; const loadQuiz = () => QZ ? Promise.resolve(QZ) : fetch('quiz-data.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => QZ = j);
 const AXW = ['chaleureux', 'combatif', 'paisible', 'rusé', 'espiègle', 'mystérieux', 'libre', 'protecteur'];
 let qz = { mode: 'you', hist: [], i: 0, cur: -1, picks: {} }, tab = 'grid';
@@ -1752,7 +1751,7 @@ function quizHome() {
   const showLen = () => { $('#qlent').textContent = lent[NQ]; qbox().querySelectorAll('#qlen button').forEach(b => b.classList.toggle('on', +b.dataset.n === NQ)); const p = qbox().querySelector('.qz-hero p'); if (p) p.innerHTML = `${NQ} questions choisies pour toi parmi ${QZ_N}, et <b>deux résultats</b> parmi les 1025 Pokémon, y compris ceux que tu n’as pas encore débloqués.`; };
   qbox().querySelectorAll('#qlen button').forEach(b => b.onclick = () => { NQ = +b.dataset.n; ls.set('qlen', NQ); hap(8); showLen(); }); showLen();
   $('#qgo').onclick = () => { hap(10); sfx.pop(); quizStart(); };
-  $('#qimgchip').onclick = () => setQimg(qimg === 'art' ? 'sticker' : 'art'); setQimg(qimg);
+  $('#qimgchip').onclick = () => { setQimg(qimg === 'art' ? 'sticker' : 'art'); hap(8); toast(qimg === 'art' ? '🖼 Images du quiz : artworks officiels' : '🖼 Images du quiz : tes propres stickers (« ? » si pas encore débloqué)'); }; setQimg(qimg);
   qbox().querySelectorAll('.qz-hist button').forEach(b => b.onclick = async () => { await loadQuizAll(); qz = { mode: b.dataset.m, hist: [], i: 0, cur: -1, picks: {} }; quizResult(+b.dataset.id, { from: 'hist' }); });
 }
 let QZ_N = 41;
@@ -1877,8 +1876,6 @@ async function quizShare(id, mate) {
   try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast('📋 Texte copié'); } } catch {}
 }
 
-$('#qimgbtn').onclick = () => { setQimg(qimg === 'art' ? 'sticker' : 'art'); toast(qimg === 'art' ? '🖼 Quiz : artworks officiels' : '🖼 Quiz : tes propres stickers (? si pas encore débloqué)'); };
-setQimg(qimg);
 /* ---------- Appli installable, hors ligne, mises à jour ---------- */
 const BUILD = document.querySelector('meta[name=build]')?.content;
 async function checkUpdate() {
