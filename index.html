@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-02.4">
+<meta name="build" content="2026-12-03.2">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -535,7 +535,7 @@ body[data-mode=explorer] .slot.empty:hover{transform:none;border-color:var(--lin
     <div class="prog"><i id="bar"></i></div>
     <div class="controls">
     <div class="seg mode" id="mode"><button data-m="prof" title="Éditer : ajouter et modifier les stickers">🎓<span class="lbl"> Professeur</span></button><button data-m="explorer" title="Observer ta collection">🔭<span class="lbl"> Explorateur</span></button></div>
-      <div class="search"><input type="search" id="q" placeholder="Nom ou numéro…" autocomplete="off"><kbd>/</kbd></div>
+      <div class="search"><input type="search" id="q" placeholder="Nom, n°, type, biome, mot-clé…" autocomplete="off"><kbd>/</kbd></div>
       <button class="btn" id="fbtn" title="Filtrer et trier (génération, type, statut…)">🎚️<span class="lbl"> Filtres</span><span class="fbadge" id="fbadge" hidden></span></button>
       <button class="btn icon" id="moretoggle" title="Filtres et options" aria-expanded="false">⚙</button>
       <button class="btn gold prof-only" id="add"><span class="plus">＋</span><span class="lbl"> Ajouter des images</span></button>
@@ -771,6 +771,19 @@ function paint(id, animate) {
   c.el.classList.toggle('empty', !it); c.el.classList.toggle('done', !!it);
 }
 let loaded = false, shownCount = 0;
+/* Recherche étendue : nom, numéro, type, biome, tempérament, talent, couleur, Pokédex régional, texte de la description… */
+let SK = null, skP = null;
+const AXLAB = ['chaleureux sociable fidele amical', 'combatif fier feroce courageux', 'paisible calme tranquille doux', 'ruse malin intelligent', 'espiegle joueur farceur joyeux', 'mysterieux sombre discret nocturne', 'libre voyageur aventurier rapide', 'protecteur defensif gardien solide'];
+function loadSearch() {
+  return skP ||= Promise.all([loadInfo(), loadQuiz().catch(() => null)]).then(() => {
+    SK = {};
+    for (const [id, d] of Object.entries(INFO.s)) { const p = P[id - 1], t = p[6].map(x => TYPES[x][0]).join(' '), b = (d.bi || []).map(x => BIOMES[x][0]).join(' ');
+      const dx = (d.dx || []).map(x => x[0] + ' ' + x[1]).join(' '), ab = d.ab.map(x => x[0]).join(' '), pa = QZ && QZ.pa && QZ.pa[id] >= 0 ? AXLAB[QZ.pa[id]] : '';
+      SK[id] = norm([t, b, d.g, ab, d.col, d.shp, d.hab, d.eg.join(' '), dx, pa, (d.pp || []).join(' ') || d.r || '', d.ff || ''].join(' ')); }
+    refresh(); return SK; });
+}
+function matchQ(id, c, q) { return q.split(/\s+/).filter(Boolean).every(tk => c.key.includes(tk) || (SK && SK[id].includes(tk))); }
+$('#q').addEventListener('focus', () => { if (!SK) loadSearch().catch(() => {}); });
 let sortMode = ['num', 'fam', 'type', 'name'].includes(ls.get('sort', 'num')) ? ls.get('sort', 'num') : 'num', ordIdx = {};
 function applySort() {
   const famMin = {}; for (const p of P) famMin[p[4]] = Math.min(famMin[p[4]] ?? 1e9, p[0]);
@@ -793,7 +806,7 @@ function refresh(animate) {
   if (fGen && !per[fGen]) { fGen = 0; }
   for (const [id, c] of cards) {
     const have = store.items.has(id);
-    const ok = !!per[c.gen] && (!q || c.key.includes(q)) && (!fGen || c.gen === fGen) && (!fTypes.size || c.types.some(t => fTypes.has(t))) && (!fBiomes.size || (INFO && INFO.s[id].bi && INFO.s[id].bi.some(b => fBiomes.has(b)))) && (fSt === 'all' || (fSt === 'fav' ? favs.has(id) : (fSt === 'have') === have));
+    const ok = !!per[c.gen] && (!q || matchQ(id, c, q)) && (!fGen || c.gen === fGen) && (!fTypes.size || c.types.some(t => fTypes.has(t))) && (!fBiomes.size || (INFO && INFO.s[id].bi && INFO.s[id].bi.some(b => fBiomes.has(b)))) && (fSt === 'all' || (fSt === 'fav' ? favs.has(id) : (fSt === 'have') === have));
     c.el.hidden = !ok; shown += ok;
     if (ok && animate && i < 48) { c.el.classList.remove('pre'); c.el.classList.remove('in'); void c.el.offsetWidth; c.el.style.setProperty('--i', i * .32); c.el.classList.add('in'); i++; }
   }
@@ -1754,7 +1767,7 @@ function quizHome() {
   $('#qimgchip').onclick = () => { setQimg(qimg === 'art' ? 'sticker' : 'art'); hap(8); toast(qimg === 'art' ? '🖼 Images du quiz : artworks officiels' : '🖼 Images du quiz : tes propres stickers (« ? » si pas encore débloqué)'); }; setQimg(qimg);
   qbox().querySelectorAll('.qz-hist button').forEach(b => b.onclick = async () => { await loadQuizAll(); qz = { mode: b.dataset.m, hist: [], i: 0, cur: -1, picks: {} }; quizResult(+b.dataset.id, { from: 'hist' }); });
 }
-let QZ_N = 41;
+let QZ_N = 56;
 async function loadQuizAll() { try { await loadQuiz(); await loadInfo(); QZ_N = QZ.q.length; } catch { qbox().innerHTML = '<div class="sh-load">Le quiz est indisponible (fichiers <b>quiz-data.json</b> / <b>pokedex-info.json</b> introuvables ou hors connexion).</div>'; throw 0; } }
 const vt = fn => { if (document.startViewTransition && !reduce) { try { const t = document.startViewTransition(fn); t.ready.catch(() => {}); t.finished.catch(() => {}); t.updateCallbackDone.catch(() => {}); return t; } catch {} } fn(); };
 let NQ = [12, 18, 30].includes(+ls.get('qlen', 18)) ? +ls.get('qlen', 18) : 18; // nombre de questions posées (réglable) // nombre de questions posées (choisies parmi toute la banque)
@@ -1769,7 +1782,7 @@ function quizModel(mode = qz.mode) { // précalcul : score de chaque option pour
     C.push(rows); L.push(lg); });
   return QM[mode] = { C, L, NN };
 }
-function quizPosterior(hist, md = qz.mode) { const { L, NN } = quizModel(md), lp = new Float64Array(NN); hist.forEach(([q, a]) => { if (!L[q]) return; const l = L[q][a]; for (let p = 0; p < NN; p++) lp[p] += l[p]; });
+function quizPosterior(hist, md = qz.mode) { const { L, NN } = quizModel(md), lp = new Float64Array(NN); if (QZ.bias && QZ.bias[md]) for (let p = 0; p < NN; p++) lp[p] = QZ.bias[md][p]; // équilibrage : chaque Pokémon a sa chance hist.forEach(([q, a]) => { if (!L[q]) return; const l = L[q][a]; for (let p = 0; p < NN; p++) lp[p] += l[p]; });
   let mx = -1e9; for (let p = 0; p < NN; p++) mx = Math.max(mx, lp[p]); let z = 0; const post = new Float64Array(NN); for (let p = 0; p < NN; p++) { post[p] = Math.exp(lp[p] - mx); z += post[p]; } for (let p = 0; p < NN; p++) post[p] /= z; return { lp, post }; }
 function quizNextQuestion(hist) { // question la plus informative pour les DEUX résultats (qui tu es + compagnon)
   const asked = new Set(hist.map(h => h[0])), tot = new Float64Array(QZ.q.length), grp = new Set(hist.map(h => QZ.q[h[0]].excl).filter(Boolean));
@@ -1777,7 +1790,7 @@ function quizNextQuestion(hist) { // question la plus informative pour les DEUX 
     for (let q = 0; q < QZ.q.length; q++) { if (asked.has(q) || !L[q] || (QZ.q[q].excl && grp.has(QZ.q[q].excl))) continue; let H = 0, Hc = 0;
       for (let a = 0; a < L[q].length; a++) { const l = L[q][a]; let pm = 0; for (let p = 0; p < NN; p++) { const e = Math.exp(l[p]); pm += post[p] * e; Hc += post[p] * e * l[p]; } if (pm > 0) H -= pm * Math.log(pm); }
       tot[q] += H + Hc; } }
-  let best = -1, bq = -1; for (let q = 0; q < QZ.q.length; q++) if (!asked.has(q) && !(QZ.q[q].excl && grp.has(QZ.q[q].excl)) && tot[q] > best) { best = tot[q]; bq = q; } return bq;
+  let best = -1, bq = -1; for (let q = 0; q < QZ.q.length; q++) { const v = tot[q] * (0.7 + 0.3 * Math.random()); /* un peu de hasard : deux parties ne se ressemblent pas */ if (!asked.has(q) && !(QZ.q[q].excl && grp.has(QZ.q[q].excl)) && v > best) { best = v; bq = q; } } return bq;
 }
 async function quizStart() { qbox().innerHTML = '<div class="sh-load">Préparation du quiz…</div>'; try { await loadQuizAll(); } catch { return; } await new Promise(r => setTimeout(r, 30)); qz = { mode: 'you', hist: [], i: 0, cur: -1, picks: {} }; quizModel('you'); quizModel('mate'); quizAsk(); }
 function qShell(i, n) {
@@ -1870,7 +1883,28 @@ function quizResult(id, opt = {}) {
   scrollTo({ top: 0, behavior: 'smooth' });
 }
 const mode_ = () => mode;
+async function renderDuo(yid, mid) {
+  try { await document.fonts.load('800 90px "Bricolage Grotesque"'); } catch {}
+  try { await loadInfo(); } catch {}
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  c.fillStyle = '#12141d'; c.fillRect(0, 0, W, H);
+  const panel = async (id, y, label, ico) => { const t = P[id - 1][6], c1 = TYPES[t[0]][1], c2 = TYPES[t[1] || t[0]][1], x = 60, w = W - 120, h = 470;
+    c.fillStyle = '#' + '1c2030'; rrect(c, x, y, w, h, 44); c.fill(); c.save(); rrect(c, x, y, w, h, 44); c.clip(); c.fillStyle = c1 + '55'; c.fillRect(x, y, w, h); c.fillStyle = c1; c.fillRect(x, y + h - 14, w / 2, 14); c.fillStyle = c2; c.fillRect(x + w / 2, y + h - 14, w / 2, 14);
+    const pic = quizPic(id); if (pic) { try { const im = await imgFrom(pic), k = Math.min(380 / im.naturalWidth, 380 / im.naturalHeight); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 30; c.shadowOffsetY = 14; c.drawImage(im, x + 60 + (380 - im.naturalWidth * k) / 2, y + 45 + (380 - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); c.shadowBlur = 0; } catch {} }
+    c.restore(); c.textAlign = 'left'; c.fillStyle = 'rgba(255,255,255,.7)'; c.font = '700 36px "Bricolage Grotesque", sans-serif'; c.fillText(ico + ' ' + label, x + 500, y + 120);
+    c.fillStyle = '#fff'; c.font = '800 78px "Bricolage Grotesque", sans-serif'; c.fillText(P[id - 1][1], x + 500, y + 215);
+    c.fillStyle = 'rgba(255,255,255,.65)'; c.font = '500 36px "Bricolage Grotesque", sans-serif'; { let sub = '#' + pad(id) + (INFO ? ' · ' + INFO.s[id].g : ''); while (c.measureText(sub).width > 440 && sub.length > 8) sub = sub.slice(0, -2); if (INFO && sub.length < ('#' + pad(id) + ' · ' + INFO.s[id].g).length) sub += '…'; c.fillText(sub, x + 500, y + 270); }
+    let tx = x + 500; c.font = '700 34px "Bricolage Grotesque", sans-serif'; for (const tt of t) { const tw = c.measureText(TYPES[tt][0]).width + 48; rrect(c, tx, y + 305, tw, 56, 28); c.fillStyle = TYPES[tt][1]; c.fill(); c.fillStyle = '#fff'; c.fillText(TYPES[tt][0], tx + 24, y + 344); tx += tw + 14; } };
+  c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '800 80px "Bricolage Grotesque", sans-serif'; c.fillText('Mon duo Pokémon', W / 2, 140);
+  await panel(yid, 180, 'Je suis', '🪞'); c.textAlign = 'center'; c.fillStyle = '#ffd84d'; c.font = '800 90px "Bricolage Grotesque", sans-serif'; c.fillText('+', W / 2, 730);
+  await panel(mid, 760, 'Mon compagnon idéal', '🤝');
+  c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,.45)'; c.font = '500 32px "Bricolage Grotesque", sans-serif'; c.fillText('Mon Pokédex · quiz', W / 2, 1300);
+  return await new Promise(r => cv.toBlob(r, 'image/png'));
+}
 async function quizShare(id, mate) {
+  const pk = qz.picks || {};
+  if (pk.you && pk.mate) { toast('🖼 Création de l’image du duo…', null, null, 1800); let b = null; try { b = await renderDuo(pk.you, pk.mate); } catch (e) { console.warn(e); }
+    if (b) return shareBlob(b, 'mon-duo-pokemon.png', `Je suis ${P[pk.you - 1][1]} et mon compagnon idéal est ${P[pk.mate - 1][1]} !`); }
   const txt = mate ? `Mon compagnon Pokémon idéal : ${P[id - 1][1]} !` : `Au quiz Pokédex, je suis ${P[id - 1][1]} !`;
   const pic = quizPic(id); if (pic) { toast('🖼 Création de la carte…', null, null, 1500); let b = null; try { b = await renderCard(id, pic); } catch {} if (!b && store.items.has(id)) b = await renderCard(id); if (b) return shareBlob(b, `quiz-${P[id - 1][2].toLowerCase()}.png`, txt); }
   try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast('📋 Texte copié'); } } catch {}
