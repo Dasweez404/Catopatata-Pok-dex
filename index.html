@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-03.3">
+<meta name="build" content="2026-12-03.4">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -783,7 +783,7 @@ function loadSearch() {
     SK = {};
     for (const [id, d] of Object.entries(INFO.s)) { const p = P[id - 1], t = p[6].map(x => TYPES[x][0]).join(' '), b = (d.bi || []).map(x => BIOMES[x][0]).join(' ');
       const dx = (d.dx || []).map(x => x[0] + ' ' + x[1]).join(' '), ab = d.ab.map(x => x[0]).join(' '), pa = QZ && QZ.pa && QZ.pa[id] >= 0 ? AXLAB[QZ.pa[id]] : '';
-      SK[id] = norm([t, b, d.g, ab, d.col, d.shp, d.hab, d.eg.join(' '), dx, pa, (d.pp || []).join(' ') || d.r || '', d.in ? [...(d.in.z || []), ...(d.in.b || []), ...(d.in.c || []), ...(d.in.o || []), d.in.n || ''].join(' ') : ''].join(' ')); }
+      SK[id] = norm([t, b, d.g, ab, d.col, d.shp, d.hab, d.eg.join(' '), dx, pa, (d.pp || []).join(' ') || d.r || '', d.in ? [...(d.in.z || []), ...(d.in.b || []), ...(d.in.c || []), ...(d.in.o || [])].join(' ') : ''].join(' ')); }
     refresh(); return SK; });
 }
 function matchQ(id, c, q) { return q.split(/\s+/).filter(Boolean).every(tk => c.key.includes(tk) || (SK && SK[id].includes(tk))); }
@@ -1545,8 +1545,7 @@ function inspHtml(d) {
   const I = d.in; if (!I) return '';
   const blocks = [['z', '🐾', 'Zoologie'], ['b', '🌿', 'Biologie & nature'], ['c', '🏛️', 'Culture, mythes & folklore'], ['o', '🧩', 'Objets & autres influences']];
   const items = blocks.filter(([k]) => I[k] && I[k].length).map(([k, ic, l]) => `<div class="in-b"><div class="in-h"><i>${ic}</i>${l}</div><ul>${I[k].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
-  const nm = I.n ? `<div class="in-b in-n"><div class="in-h"><i>🏷️</i>Origine du nom</div><p>${esc(I.n)}</p></div>` : '';
-  return items || nm ? `<section class="insp"><h4>🧬 Inspirations</h4>${items}${nm}<p class="in-src">Sources : Poképédia, Wikipédia et documentation publique.</p></section>` : '';
+  return items ? `<section class="insp"><h4>🧬 Inspirations</h4>${items}<p class="in-src">Sources : Poképédia, Wikipédia et documentation publique.</p></section>` : '';
 }
 function ficheSections(id) {
   const d = INFO.s[id], [, fr, en, gen, , , types] = P[id - 1], G = INFO.games, gname = v => G[v] || '?';
@@ -1563,8 +1562,8 @@ function ficheSections(id) {
     <section class="sh-desc"><h4>📖 Description du Pokédex</h4>
       ${descHtml(d)}
       <details><summary>Voir le détail jeu par jeu</summary>${d.d.map(([vs, t]) => `<div class="gt">${vs.map(v => `<span class="gchip">${esc(gname(v))}</span>`).join('')}<p>${esc(t)}</p></div>`).join('')}</details></section>
-    ${inspHtml(d)}
     ${d.bi && d.bi.length ? `<section class="biome"><h4>🌍 Biome idéal</h4><div class="bchips">${d.bi.map((b, i) => `<span class="bchip ${i ? '' : 'main'}"><i>${BIOMES[b][1]}</i>${BIOMES[b][0]}${i ? '' : ' <em>habitat principal</em>'}</span>`).join('')}</div></section>` : ''}
+    ${inspHtml(d)}
     <section><h4>Informations</h4><div class="facts">
       ${F('Génération', GEN[gen - 1])}${F('Taille', pct(d.h / 10) + ' m')}${F('Poids', pct(d.w / 10) + ' kg')}
       ${F('Talents', d.ab.map(([n, h]) => esc(n) + (h ? ' <em>(caché)</em>' : '')).join('<br>'))}${F('Sexe', sex)}
