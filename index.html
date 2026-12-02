@@ -784,7 +784,7 @@ function loadSearch() {
     SK = {};
     for (const [id, d] of Object.entries(INFO.s)) { const p = P[id - 1], t = p[6].map(x => TYPES[x][0]).join(' '), b = (d.bi || []).map(x => BIOMES[x][0]).join(' ');
       const dx = (d.dx || []).map(x => x[0] + ' ' + x[1]).join(' '), ab = d.ab.map(x => x[0]).join(' '), pa = QZ && QZ.pa && QZ.pa[id] >= 0 ? AXLAB[QZ.pa[id]] : '';
-      SK[id] = norm([t, b, d.g, ab, d.col, d.shp, d.hab, d.eg.join(' '), dx, pa, (d.pp || []).join(' ') || d.r || '', d.in ? [...(d.in.z || []), ...(d.in.b || []), ...(d.in.c || []), ...(d.in.o || [])].join(' ') : ''].join(' ')); }
+      SK[id] = norm([t, b, d.g, ab, d.col, d.shp, d.hab, d.eg.join(' '), dx, pa, (d.pp || []).join(' ') || d.r || '', d.in ? [...(d.in.z || []), ...(d.in.b || []), ...(d.in.c || []), ...(d.in.o || [])].join(' ') : '', (d.an || []).map(a => a.e + ' ' + a.l).join(' ')].join(' ')); }
     refresh(); return SK; });
 }
 function matchQ(id, c, q) { return q.split(/\s+/).filter(Boolean).every(tk => c.key.includes(tk) || (SK && SK[id].includes(tk))); }
