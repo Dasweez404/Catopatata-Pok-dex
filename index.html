@@ -1534,10 +1534,12 @@ function splitParas(t) { // repli : découpe en paragraphes d'environ 2-3 phrase
   const sents = t.split(/(?<=[.!?…])\s+(?=[«“"(]?[A-ZÀ-ÖØ-Þ0-9])/), out = []; let cur = '';
   for (const x of sents) { if (cur && (cur + ' ' + x).length > 260) { out.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; } if (cur) out.push(cur); return out;
 }
-function descHtml(d) { // un paragraphe de la description est mis à part en « fun fact »
-  const paras = d.pp && d.pp.length ? d.pp : splitParas(d.r || d.m.join(' ')), k = Number.isInteger(d.fp) && d.fp >= 0 && d.fp < paras.length && paras.length > 1 ? d.fp : -1;
-  const rest = paras.filter((_, i) => i !== k);
-  return rest.map(p => `<p>${esc(p)}</p>`).join('') + (k >= 0 ? `<aside class="funfact"><b>💡 Le savais-tu ?</b><p>${esc(paras[k])}</p></aside>` : (d.ff && !Number.isInteger(d.fp) ? `<aside class="funfact"><b>💡 Le savais-tu ?</b><p>${esc(d.ff)}</p></aside>` : ''));
+function descHtml(d) { // une phrase de la description est sortie du texte et mise en avant en « fun fact »
+  let paras = (d.pp && d.pp.length ? d.pp : splitParas(d.r || d.m.join(' '))).slice(), fun = '';
+  if (d.fx && d.fx.s && d.fx.t) { const k = paras.findIndex(p => p.includes(d.fx.s));
+    if (k >= 0) { const p = paras[k], i = p.indexOf(d.fx.s), rest = (p.slice(0, i) + ' ' + p.slice(i + d.fx.s.length)).replace(/\s+/g, ' ').trim(); if (rest) paras[k] = rest; else paras.splice(k, 1); fun = d.fx.t; } }
+  else if (d.ff && !('fx' in d)) fun = d.ff;
+  return paras.map(p => `<p>${esc(p)}</p>`).join('') + (fun ? `<aside class="funfact"><b>💡 Le savais-tu ?</b><p>${esc(fun)}</p></aside>` : '');
 }
 function inspHtml(d) {
   const I = d.in; if (!I) return '';
