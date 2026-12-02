@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-02.1">
+<meta name="build" content="2026-12-02.2">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -235,7 +235,10 @@ body.fam .slot{border-bottom:6px solid var(--fc)}
 .sh-top .b{margin-left:auto;white-space:nowrap}
 .v-sheet section{margin:14px 0}
 .v-sheet h4{margin:0 0 6px;font-size:14px;letter-spacing:.4px;text-transform:uppercase;color:var(--mute)}
-.sh-desc p{margin:0 0 8px;line-height:1.5}
+.sh-desc p{margin:0 0 12px;line-height:1.55}
+.funfact{margin:14px 0 4px;padding:12px 14px 4px;border-radius:16px;background:color-mix(in srgb,var(--gold) 18%,var(--card));border-left:5px solid var(--gold2);animation:qrise .5s var(--ease) backwards}
+.funfact b{display:block;margin-bottom:4px;font-size:14px;letter-spacing:.2px}
+.funfact p{margin:0 0 10px;font-size:15px;line-height:1.5}
 .sh-desc small{color:var(--mute);display:block;margin-bottom:6px}
 .sh-desc details{background:var(--bg2);border-radius:12px;padding:8px 12px}
 .sh-desc summary{cursor:pointer;font-weight:600}
@@ -1511,6 +1514,14 @@ async function setSheet(on) {
 $('#vlogo').onclick = () => setSheet(true);
 vw.addEventListener('close', () => vw.classList.remove('sheet'));
 vw.addEventListener('keydown', e => { if (e.key === 'i' || e.key === 'I') setSheet(!vw.classList.contains('sheet')); });
+function splitParas(t) { // repli : découpe en paragraphes d'environ 2-3 phrases
+  const sents = t.split(/(?<=[.!?…])\s+(?=[«“"(]?[A-ZÀ-ÖØ-Þ0-9])/), out = []; let cur = '';
+  for (const x of sents) { if (cur && (cur + ' ' + x).length > 260) { out.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; } if (cur) out.push(cur); return out;
+}
+function descHtml(d) {
+  const paras = d.pp && d.pp.length ? d.pp : splitParas(d.r || d.m.join(' '));
+  return paras.map(p => `<p>${esc(p)}</p>`).join('') + (d.ff ? `<aside class="funfact"><b>💡 Le savais-tu ?</b><p>${esc(d.ff)}</p></aside>` : '');
+}
 function ficheSections(id) {
   const d = INFO.s[id], [, fr, en, gen, , , types] = P[id - 1], G = INFO.games, gname = v => G[v] || '?';
   const nGames = new Set(d.d.flatMap(x => x[0])).size, pct = n => Math.round(n * 10) / 10;
@@ -1524,7 +1535,7 @@ function ficheSections(id) {
   const evo = edges.length ? edges.map(([a, b, c]) => `<div>${nm(a)} → ${nm(b)} <em>(${esc(c)})</em></div>`).join('') : '<div><em>Ne possède aucune évolution ni pré-évolution.</em></div>';
   return `
     <section class="sh-desc"><h4>📖 Description du Pokédex</h4>
-      <p>${d.r ? esc(d.r) : d.m.map(esc).join(' ')}</p>
+      ${descHtml(d)}
       <details><summary>Voir le détail jeu par jeu</summary>${d.d.map(([vs, t]) => `<div class="gt">${vs.map(v => `<span class="gchip">${esc(gname(v))}</span>`).join('')}<p>${esc(t)}</p></div>`).join('')}</details></section>
     ${d.bi && d.bi.length ? `<section class="biome"><h4>🌍 Biome idéal</h4><div class="bchips">${d.bi.map((b, i) => `<span class="bchip ${i ? '' : 'main'}"><i>${BIOMES[b][1]}</i>${BIOMES[b][0]}${i ? '' : ' <em>habitat principal</em>'}</span>`).join('')}</div></section>` : ''}
     <section><h4>Informations</h4><div class="facts">
