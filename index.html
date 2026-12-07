@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-08.7">
+<meta name="build" content="2026-12-08.8">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2115,7 +2115,7 @@ async function pinsFor(b, show, lat, lon, ctx) {
   const rnd = () => { h = Math.imul(h ^ h >>> 15, 2246822519); h ^= h >>> 13; h = Math.imul(h, 3266489917); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   const R = 1700, pool = {}, poolFor = (key, set) => pool[key] ||= (() => { const out = [];
     for (let id = 1; id <= 1025; id++) { const d = INFO.s[id]; if (!d || !d.bi || !d.bi.length) continue; if (show === 'unlocked' && !own(id)) continue;
-      let sc = set.has(d.bi[0]) ? 3 : 0; if (!sc) continue; if (d.fl && (d.fl[1] || d.fl[2])) sc *= .06; out.push([id, sc * (.3 + (d.cr || 45) / 255)]); }
+      let sc = set.has(d.bi[0]) ? 3 : 0; if (!sc) continue; if (E && d.bi[1] && !set.has(d.bi[1]) && !E.has(d.bi[1])) continue; if (d.fl && (d.fl[1] || d.fl[2])) sc *= .06; out.push([id, sc * (.3 + (d.cr || 45) / 255)]); }
     return out; })();
   const picked = [], seenCh = new Set(), N = show === 'unlocked' ? 16 : 14, out = [], seaFrac = { w: 0, n: 0 };
   const spots = []; for (let i = 0; i < 160; i++) { const ang = rnd() * 6.2832, rad = 250 + Math.sqrt(rnd()) * R; spots.push([lat + rad * Math.sin(ang) / 111320, lon + rad * Math.cos(ang) / (111320 * cl)]); }
@@ -2123,6 +2123,11 @@ async function pinsFor(b, show, lat, lon, ctx) {
   if (ter) ter.forEach(t => { if (t) { seaFrac.n++; if (t === 'water') seaFrac.w++; } });
   const sea = ['ple', 'lch', 'lfr', 'lag', 'rec'].includes(ctx.biome) || (seaFrac.n > 20 && seaFrac.w / seaFrac.n > .45 && (ctx.el || 0) < 150);
   const forcedSet = forced ? new Set([b]) : null;
+  const E = forced ? null : (() => { const a = Math.abs(lat), el = ctx.el || 0, rb = ctx.biome, fr = {}, n = seaFrac.n || 1; (ter || []).forEach(t => { if (t) fr[t] = (fr[t] || 0) + 1; }); const f = k => (fr[k] || 0) / n, e = new Set(['rui', 'hau', 'ind', 'vil', 'cie', 'esp', 'lab', 'aby']);
+    if (f('forest') > .12) e.add(a > 52 ? 'tai' : a < 24 ? 'jun' : 'for'); if (f('open') > .2 || f('park') > .2) { e.add('pra'); if (a < 30) e.add('sav'); } if (f('park') > .1 && f('forest') > .05) e.add('for');
+    if (f('water') > .04) e.add('riv'); if (sea) { e.add('ple'); e.add('rec'); e.add(a > 45 ? 'lfr' : 'lch'); if (a < 35) e.add('lag'); }
+    if (rb === 'lch' || rb === 'lfr') e.add(rb); if (el > 400 || rb === 'mon') e.add('mon'); if (el > 900) e.add('gro'); if (a > 62) e.add('tou'); if (a > 66) e.add('ban');
+    for (const k of ['mar', 'des', 'can', 'vol', 'rui', 'tou', 'ban', 'tai', 'jun', 'sav']) if (rb === k) e.add(k); return e; })();
   const order = []; if (ter) { const bk = {}; ter.forEach((t, i) => { if (t) (bk[t] ||= []).push(i); }); const ks = Object.keys(bk), big = ks.sort((a, b) => bk[b].length - bk[a].length)[0];
     for (let rd = 0; ks.some(k => bk[k].length); rd++) for (const k of ks) { const n = k === big ? 2 : 1; for (let j = 0; j < n && bk[k].length; j++) order.push(bk[k].shift()); } } else spots.forEach((_, i) => order.push(i));
   for (let q = 0; q < order.length && out.length < N; q++) {
