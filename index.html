@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-08.5">
+<meta name="build" content="2026-12-08.6">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2068,7 +2068,7 @@ const loadLeaflet = () => MS.L ? Promise.resolve(MS.L) : new Promise((res, rej) 
 const fetchT = (u, ms = 4500) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal }).then(r => { if (!r.ok) throw 0; return r.json(); }); };
 async function detectBiome(lat, lon) { // environnement local déduit de la position (latitude + relief + nature du lieu)
   const a = Math.abs(lat); let b = a > 75 ? 'ban' : a > 66 ? 'tou' : a > 55 ? 'tai' : a > 30 ? 'for' : a > 15 ? 'sav' : 'jun', label = 'Climat estimé';
-  const [elev, geo] = await Promise.all([fetchT(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`).catch(() => null), fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr&lat=${lat}&lon=${lon}`).catch(() => null)]);
+  const [elev, geo] = await Promise.all([fetchT(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`).catch(() => fetchT(`https://api.opentopodata.org/v1/srtm90m?locations=${lat},${lon}`).then(r => ({ elevation: [r.results[0].elevation] })).catch(() => null)), fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr&lat=${lat}&lon=${lon}`).catch(() => null)]);
   const el = elev && elev.elevation ? elev.elevation[0] : 0, cold = a > 55, warm = a < 38;
   if (geo) {
     const c = geo.category, t = geo.type, ad = geo.address || {}; label = geo.name || ad.road || ad.suburb || ad.city || ad.town || ad.village || label;
@@ -2099,7 +2099,8 @@ async function terrainAt(lat, lon) { // classe du terrain (vote sur une petite z
 const allowedBiomes = (t, lat, ctx, sea) => { // quels biomes ont le droit de vivre sur ce terrain, selon le climat
   const a = Math.abs(lat), set = new Set(), el = ctx.el || 0, rb = ctx.biome;
   if (t === 'water') { if (sea) { set.add('ple'); set.add('rec'); if (a < 35) set.add('lag'); if (a > 42) set.add('lfr'); if (a > 60) set.add('ban'); } else { set.add('riv'); if (rb === 'mar') set.add('mar'); } return set; }
-  if (t === 'sand') { set.add(a > 45 ? 'lfr' : 'lch'); if (rb === 'des') set.add('des'); return set; }
+  if (t === 'sand') { if (sea || rb === 'lch' || rb === 'lfr') set.add(a > 45 ? 'lfr' : 'lch'); else if (rb === 'des') set.add('des'); else t = rb === 'vil' ? 'urban' : 'open'; if (set.size) return set; }
+  if (el > 1700 && t !== 'water') { set.add('mon'); set.add('gro'); if (a > 55) set.add('tou'); return set; }
   if (t === 'urban' || (t === 'bg' && rb === 'vil')) { set.add('vil'); set.add('ind'); if (rb === 'hau') set.add('hau'); return set; }
   if (t === 'forest') { set.add(a > 52 ? 'tai' : a < 24 ? 'jun' : 'for'); if (a > 62) set.add('tou'); }
   else { set.add('pra'); if (a < 30) set.add('sav'); if (a > 62) set.add('tou'); if (a > 70) set.add('ban'); if (rb === 'des') { set.add('des'); set.add('can'); } }
@@ -2120,12 +2121,12 @@ async function pinsFor(b, show, lat, lon, ctx) {
   const spots = []; for (let i = 0; i < 160; i++) { const ang = rnd() * 6.2832, rad = 250 + Math.sqrt(rnd()) * R; spots.push([lat + rad * Math.sin(ang) / 111320, lon + rad * Math.cos(ang) / (111320 * cl)]); }
   const ter = forced ? null : await Promise.all(spots.map(p => terrainAt(p[0], p[1])));
   if (ter) ter.forEach(t => { if (t) { seaFrac.n++; if (t === 'water') seaFrac.w++; } });
-  const sea = ['ple', 'lch', 'lfr', 'lag', 'rec'].includes(ctx.biome) || (seaFrac.n > 20 && seaFrac.w / seaFrac.n > .3);
+  const sea = ['ple', 'lch', 'lfr', 'lag', 'rec'].includes(ctx.biome) || (seaFrac.n > 20 && seaFrac.w / seaFrac.n > .45 && (ctx.el || 0) < 150);
   const forcedSet = forced ? new Set([b]) : null;
   const order = []; if (ter) { const bk = {}; ter.forEach((t, i) => { if (t) (bk[t] ||= []).push(i); }); const ks = Object.keys(bk), big = ks.sort((a, b) => bk[b].length - bk[a].length)[0];
     for (let rd = 0; ks.some(k => bk[k].length); rd++) for (const k of ks) { const n = k === big ? 2 : 1; for (let j = 0; j < n && bk[k].length; j++) order.push(bk[k].shift()); } } else spots.forEach((_, i) => order.push(i));
   for (let q = 0; q < order.length && out.length < N; q++) {
-    const i = order[q], [la, lo] = spots[i]; let t = ter ? ter[i] : 'any'; if (ter && !t) continue; if (t === 'bg') t = ctx.biome === 'vil' ? 'urban' : 'open';
+    const i = order[q], [la, lo] = spots[i]; let t = ter ? ter[i] : 'any'; if (ter && !t) continue; if (t === 'bg') t = ctx.biome === 'vil' && (ctx.el || 0) < 700 ? 'urban' : 'open';
     if (!out.every(o => Math.hypot((o.lat - la) * 111320, (o.lon - lo) * 111320 * cl) > 600)) continue;
     const set = forced ? forcedSet : allowedBiomes(t, lat, ctx, sea), key = forced ? 'f' : t; if (!forced && !set.size) continue;
     const cand = poolFor(key, set).filter(c => !seenCh.has(INFO.s[c[0]].ch)); if (!cand.length) continue;
