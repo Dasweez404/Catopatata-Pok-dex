@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-07.2">
+<meta name="build" content="2026-12-07.3">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -602,6 +602,34 @@ header .lens{transition:transform .6s var(--ease)}header .lens:hover{transform:r
   .more .bkinfo{grid-column:1/-1;color:var(--mute);display:block}
   .more #autobtn,.more #cloudbtn,.more #install{grid-column:1/-1}
 }
+
+/* ---------- En-tête : style plat ---------- */
+header{background:var(--red);border-bottom:0;box-shadow:0 1px 0 rgba(0,0,0,.18),0 8px 24px rgba(120,10,30,.18)}
+header:before{display:none}
+.bar{padding:12px 20px;gap:12px 12px}
+h1{text-shadow:none;font-size:23px}h1 small{opacity:.7;letter-spacing:1.8px}
+.lens{background:#59d4ff;border:3px solid #fff;box-shadow:0 0 0 0 transparent;animation:none}
+.lens{position:relative}.lens:after{content:"";position:absolute;left:22%;top:20%;width:24%;height:24%;border-radius:50%;background:#fff;opacity:.9}
+.counter{background:rgba(0,0,0,.2);backdrop-filter:none;box-shadow:none;border-radius:12px;padding:6px 14px}
+.counter b{color:#fff}
+.prog{background:rgba(0,0,0,.2);box-shadow:none;height:6px}
+.prog i{background:var(--gold);animation:none}
+.seg{background:rgba(0,0,0,.2);border-radius:12px;padding:3px}
+.seg button{border-radius:9px;font-weight:600;opacity:.85}
+.seg button.on{background:#fff;color:var(--red2);box-shadow:none}
+.search input{border-radius:12px;background:#fff;border:0;box-shadow:none}
+.search input:focus{box-shadow:0 0 0 3px rgba(255,255,255,.45)}
+header .btn{background:rgba(255,255,255,.14);border:0;border-radius:12px;backdrop-filter:none;font-weight:600;box-shadow:none}
+header .btn:hover{background:rgba(255,255,255,.26)}
+header .btn.gold{background:var(--gold);color:#3b2a00;box-shadow:none}
+header .btn.gold:hover{background:#ffe27a;transform:none;filter:none}
+header .btn.gold:active{transform:scale(.96);box-shadow:none}
+#moretoggle.on{background:#fff;color:var(--red2)}
+.chip{background:rgba(255,255,255,.14);border:0}.chip.on{background:#fff;color:var(--red2);box-shadow:none;transform:none}
+.fc{background:rgba(255,255,255,.16);border:0}
+.dh{background:var(--red);border-bottom:0}
+.daily{background:var(--c1)}.daily:before{display:none}
+.tabs button.on{background:var(--red);box-shadow:none}
 </style>
 </head>
 <body>
