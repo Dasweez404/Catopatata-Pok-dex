@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-07.7">
+<meta name="build" content="2026-12-07.8">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -700,10 +700,10 @@ body.hid *,body.hid *:before,body.hid *:after{animation-play-state:paused!import
 .grow em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute);width:34px;text-align:right}
 
 /* ---------- Style futuriste ---------- */
-:root[data-style=futur]{--red:#1a0509;--red2:#ff2d3d;--gold:#ff2d3d;--gold2:#c4001a;--bg:#050506;--bg2:#12090b;--card:#110a0c;--ink:#f5eeee;--mute:#9a8486;--line:#3a1218;--ink2:#ff2d3d;--hard:#1a0509;--fz:#ff2d3d;--fm:#ff6a3d;--ok:#ff2d3d;--ol:1px;--sd:0px;
+:root[data-style=futur]{--red:#1a0509;--red2:#ff2d3d;--gold:#ff2d3d;--gold2:#c4001a;--bg:#050506;--bg2:#12090b;--card:#110a0c;--ink:#f5eeee;--mute:#9a8486;--line:#3a1218;--ink2:#ff2d3d;--hard:#1a0509;--fz:#ff2d3d;--fm:#2e8bff;--ok:#ff2d3d;--ol:1px;--sd:0px;
   --shadow:0 0 0 1px #ff2d3d22,0 8px 24px rgba(0,0,0,.5)}
 [data-style=futur] body{background-color:#050506;color:var(--ink);
-  background-image:linear-gradient(rgba(255,45,61,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,45,61,.05) 1px,transparent 1px),radial-gradient(900px 420px at 80% -10%,rgba(255,106,61,.16),transparent 70%),radial-gradient(900px 420px at 5% 0,rgba(255,45,61,.14),transparent 70%);
+  background-image:linear-gradient(rgba(255,45,61,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,45,61,.05) 1px,transparent 1px),radial-gradient(900px 420px at 80% -10%,rgba(46,139,255,.16),transparent 70%),radial-gradient(900px 420px at 5% 0,rgba(46,139,255,.2),transparent 70%);
   background-size:36px 36px,36px 36px,auto,auto}
 [data-style=futur] header{background:#0a0607;box-shadow:0 1px 0 var(--fz),0 10px 30px rgba(255,45,61,.18);border:0}
 [data-style=futur] .hdeco:before{border-color:rgba(255,45,61,.10);border-style:dashed;border-width:3px;width:300px;height:300px;animation:fspin 40s linear infinite}
@@ -727,9 +727,9 @@ body.hid *,body.hid *:before,body.hid *:after{animation-play-state:paused!import
 [data-style=futur] header .btn.gold,[data-style=futur] .seg button.on,[data-style=futur] #moretoggle.on,[data-style=futur] .tabs button.on,[data-style=futur] .chip.on{background:var(--fz);color:#fff;box-shadow:0 0 18px var(--fz);border-radius:0}
 [data-style=futur] .seg button,[data-style=futur] .tabs button{border-radius:0;text-transform:uppercase;letter-spacing:.8px;font-size:13px}
 [data-style=futur] .tabs button{color:var(--ink)}
-[data-style=futur] .daily{background:rgba(255,106,61,.10);border-color:var(--fm);box-shadow:0 0 22px rgba(255,106,61,.35);color:#fff}
-[data-style=futur] .daily:hover,[data-style=futur] .daily:active{transform:none;box-shadow:0 0 34px rgba(255,106,61,.6)}
-[data-style=futur] .daily .dp{background:rgba(255,106,61,.15);box-shadow:0 0 0 2px var(--fm),0 0 16px var(--fm);border-radius:0;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+[data-style=futur] .daily{background:rgba(46,139,255,.10);border-color:var(--fm);box-shadow:0 0 22px rgba(46,139,255,.35);color:#fff}
+[data-style=futur] .daily:hover,[data-style=futur] .daily:active{transform:none;box-shadow:0 0 34px rgba(46,139,255,.6)}
+[data-style=futur] .daily .dp{background:rgba(46,139,255,.15);box-shadow:0 0 0 2px var(--fm),0 0 16px var(--fm);border-radius:0;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 [data-style=futur] .slot{background:var(--card);border:1px solid #3a1218;border-radius:0;box-shadow:none;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 [data-style=futur] .slot.done{border-color:var(--fz);background:linear-gradient(160deg,var(--card),color-mix(in srgb,var(--card) 82%,var(--fz)))}
 :root.nograd[data-style=futur] .slot.done{background:var(--card)}
@@ -750,6 +750,12 @@ body.hid *,body.hid *:before,body.hid *:after{animation-play-state:paused!import
 .in-more{margin:0 0 8px}.in-more>summary{cursor:pointer;list-style:none;padding:10px 14px;border-radius:14px;background:var(--bg2);font-weight:700;display:flex;align-items:center;justify-content:space-between}
 .in-more>summary::-webkit-details-marker{display:none}.in-more>summary:after{content:"▾";transition:transform .25s var(--ease)}
 .in-more[open]>summary:after{transform:rotate(180deg)}.in-more[open]>summary{margin-bottom:8px}
+[data-style=futur] .search input,[data-style=futur] .counter,[data-style=futur] .tabs,[data-style=futur] .dock{border-color:var(--fm);box-shadow:0 0 14px rgba(46,139,255,.35),inset 0 0 12px rgba(46,139,255,.08)}
+[data-style=futur] .counter b{color:#6db0ff;text-shadow:0 0 10px #2e8bff}
+[data-style=futur] header{box-shadow:0 1px 0 var(--fz),0 10px 30px rgba(46,139,255,.22)}
+[data-style=futur] .slot.done>.tbar:after{background:var(--fm)}
+[data-style=futur] .slot .num{color:#6db0ff}
+[data-style=futur] .search input:focus{box-shadow:0 0 0 1px var(--fm),0 0 22px rgba(46,139,255,.7)}
 </style>
 </head>
 <body>
