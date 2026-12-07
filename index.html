@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-08.6">
+<meta name="build" content="2026-12-08.7">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2102,9 +2102,9 @@ const allowedBiomes = (t, lat, ctx, sea) => { // quels biomes ont le droit de vi
   if (t === 'sand') { if (sea || rb === 'lch' || rb === 'lfr') set.add(a > 45 ? 'lfr' : 'lch'); else if (rb === 'des') set.add('des'); else t = rb === 'vil' ? 'urban' : 'open'; if (set.size) return set; }
   if (el > 1700 && t !== 'water') { set.add('mon'); set.add('gro'); if (a > 55) set.add('tou'); return set; }
   if (t === 'urban' || (t === 'bg' && rb === 'vil')) { set.add('vil'); set.add('ind'); if (rb === 'hau') set.add('hau'); return set; }
+  if (t === 'park') { set.add('vil'); if (rb !== 'vil' && rb !== 'ind') set.add('pra'); if (rb === 'mon' || el > 900) set.add('mon'); return set; } // parc/jardin = espace aménagé : Pokémon urbains, pas de forêt ni de prairie sauvages en ville
   if (t === 'forest') { set.add(a > 52 ? 'tai' : a < 24 ? 'jun' : 'for'); if (a > 62) set.add('tou'); }
   else { set.add('pra'); if (a < 30) set.add('sav'); if (a > 62) set.add('tou'); if (a > 70) set.add('ban'); if (rb === 'des') { set.add('des'); set.add('can'); } }
-  if (t === 'park') { set.add('pra'); set.add('for'); }
   if (rb === 'mon' || el > 900) { set.add('mon'); if (el > 1500) set.add('gro'); }
   if (rb === 'vol') { set.add('vol'); set.add('mon'); } if (rb === 'mar') set.add('mar'); if (rb === 'rui') set.add('rui'); if (rb === 'can') set.add('can'); if (rb === 'ban') set.add('ban'); if (rb === 'tou') set.add('tou');
   return set;
