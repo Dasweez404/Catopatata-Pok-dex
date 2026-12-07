@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-08.4">
+<meta name="build" content="2026-12-08.5">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2063,7 +2063,7 @@ function setTab(t) {
 const NEARB = { vil: ['pra', 'riv', 'ind', 'lab'], pra: ['for', 'riv', 'vil', 'sav'], for: ['pra', 'riv', 'gro', 'mar'], jun: ['mar', 'riv', 'for'], tai: ['for', 'tou', 'riv', 'mon'], tou: ['tai', 'ban'], ban: ['tou', 'lfr'], des: ['can', 'sav', 'rui'],
   sav: ['des', 'pra', 'riv'], can: ['des', 'mon', 'gro'], mon: ['for', 'gro', 'tai', 'can'], vol: ['mon', 'gro', 'can'], gro: ['mon', 'for'], mar: ['for', 'riv', 'jun'], riv: ['pra', 'for', 'mar'], lch: ['lag', 'rec', 'pra', 'vil'],
   lfr: ['ple', 'tai', 'tou', 'ban'], lag: ['lch', 'rec'], rec: ['lag', 'lch', 'ple'], ple: ['lch', 'lfr', 'rec', 'aby'], aby: ['ple'], rui: ['for', 'des', 'pra'], hau: ['vil', 'for'], ind: ['vil'], cie: [], esp: [], lab: ['vil', 'ind'] };
-const MS = { L: null, map: null, pins: null, me: null, center: null, ctx: null, show: ls.get('mapshow', 'unlocked') === 'all' ? 'all' : 'unlocked', manual: ls.get('mapbiome', ''), tile: null, busy: 0, started: false };
+const MS = { L: null, map: null, pins: null, me: null, center: null, ctx: null, show: ls.get('mapshow', 'unlocked') === 'all' ? 'all' : 'unlocked', manual: ls.get('mapbiome', ''), tile: null, busy: 0, started: false, areas: new Map(), list: 0 };
 const loadLeaflet = () => MS.L ? Promise.resolve(MS.L) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'; sc.onload = () => res(MS.L = window.L); sc.onerror = rej; document.head.appendChild(sc); });
 const fetchT = (u, ms = 4500) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal }).then(r => { if (!r.ok) throw 0; return r.json(); }); };
 async function detectBiome(lat, lon) { // environnement local déduit de la position (latitude + relief + nature du lieu)
@@ -2112,9 +2112,9 @@ async function pinsFor(b, show, lat, lon, ctx) {
   const own = id => store.items.has(id), cl = Math.cos(lat * Math.PI / 180) || 1, forced = !!MS.manual;
   let h = 2166136261; for (const c of `${new Date().toISOString().slice(0, 10)}|${lat.toFixed(2)}|${lon.toFixed(2)}|${b}|${show}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const rnd = () => { h = Math.imul(h ^ h >>> 15, 2246822519); h ^= h >>> 13; h = Math.imul(h, 3266489917); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-  const R = 3000, pool = {}, poolFor = (key, set) => pool[key] ||= (() => { const out = [];
+  const R = 1700, pool = {}, poolFor = (key, set) => pool[key] ||= (() => { const out = [];
     for (let id = 1; id <= 1025; id++) { const d = INFO.s[id]; if (!d || !d.bi || !d.bi.length) continue; if (show === 'unlocked' && !own(id)) continue;
-      let sc = set.has(d.bi[0]) ? 3 : d.bi.slice(1).some(x => set.has(x)) ? 1.2 : 0; if (!sc) continue; if (d.fl && (d.fl[1] || d.fl[2])) sc *= .06; out.push([id, sc * (.3 + (d.cr || 45) / 255)]); }
+      let sc = set.has(d.bi[0]) ? 3 : 0; if (!sc) continue; if (d.fl && (d.fl[1] || d.fl[2])) sc *= .06; out.push([id, sc * (.3 + (d.cr || 45) / 255)]); }
     return out; })();
   const picked = [], seenCh = new Set(), N = show === 'unlocked' ? 16 : 14, out = [], seaFrac = { w: 0, n: 0 };
   const spots = []; for (let i = 0; i < 160; i++) { const ang = rnd() * 6.2832, rad = 250 + Math.sqrt(rnd()) * R; spots.push([lat + rad * Math.sin(ang) / 111320, lon + rad * Math.cos(ang) / (111320 * cl)]); }
@@ -2134,20 +2134,24 @@ async function pinsFor(b, show, lat, lon, ctx) {
   }
   return out;
 }
-async function renderPins() {
-  if (!MS.map || !MS.center || !MS.ctx || !INFO) return; const L = MS.L, b = MS.manual || MS.ctx.biome, tk = ++MS.busy; $('#mapinfo').textContent = 'Analyse du terrain…';
-  const list = await pinsFor(b, MS.show, MS.center[0], MS.center[1], MS.ctx); if (tk !== MS.busy) return; MS.pins.clearLayers();
-  list.forEach((p, i) => { const [, fr, , , , , types] = P[p.id - 1], it = store.items.get(p.id), img = MS.show === 'unlocked' ? (it ? (it.turl || it.url) : ART(p.id)) : (quizPic(p.id) || ART(p.id));
-    const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', iconSize: [50, 50], iconAnchor: [25, 25], html: `<div class="mpin ${it ? '' : 'lock'}" style="--c:${TYPES[types[0]][1]};--d:${(i * 0.03).toFixed(2)}s"><img src="${img}" alt="${esc(fr)}" onerror="this.onerror=null;this.src='${ART(p.id)}'"></div>` }), title: fr });
-    m.on('click', () => { hap(8); sfx.tap(); $('#dtitle').textContent = '🌍 ' + fr; $('#dbody').innerHTML = ficheSections(p.id); $('#dbody').scrollTop = 0; $('#ddlg').showModal(); }); m.addTo(MS.pins); });
-  const bn = BIOMES[b];
-  $('#mapinfo').innerHTML = list.length ? `${bn[1]} <b>${bn[0]}</b> · ${list.length} Pokémon` : `${bn[1]} <b>${bn[0]}</b> · aucun Pokémon débloqué ne vit ici. Passe en « Tous » ou ajoute des stickers !`;
+const AREA = .03, areaKey = (la, lo) => Math.round(la / AREA) + ':' + Math.round(lo / AREA);
+function markerFor(p, i) {
+  const L = MS.L, [, fr, , , , , types] = P[p.id - 1], it = store.items.get(p.id), img = MS.show === 'unlocked' ? (it ? (it.turl || it.url) : ART(p.id)) : (quizPic(p.id) || ART(p.id));
+  const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', iconSize: [50, 50], iconAnchor: [25, 25], html: `<div class="mpin ${it ? '' : 'lock'}" style="--c:${TYPES[types[0]][1]};--d:${(i * 0.03).toFixed(2)}s"><img src="${img}" alt="${esc(fr)}" onerror="this.onerror=null;this.src='${ART(p.id)}'"></div>` }), title: fr });
+  m.on('click', () => { hap(8); sfx.tap(); $('#dtitle').textContent = '🌍 ' + fr; $('#dbody').innerHTML = ficheSections(p.id); $('#dbody').scrollTop = 0; $('#ddlg').showModal(); }); return m;
 }
-async function mapAt(lat, lon, zoom, label) {
-  MS.center = [lat, lon]; MS.ctx = null; const tk = ++MS.busy; $('#mapinfo').textContent = 'Analyse du lieu…'; if (MS.pins) MS.pins.clearLayers();
-  if (zoom) MS.map.setView([lat, lon], zoom, { animate: true });
-  if (MS.me) MS.me.setLatLng([lat, lon]); const ctx = await detectBiome(lat, lon); if (tk !== MS.busy) return; MS.ctx = ctx;
-  try { await loadInfo(); } catch { $('#mapinfo').textContent = 'Données indisponibles.'; return; } renderPins();
+async function genArea(lat, lon) { // une « zone » (≈ 3 km) : son milieu est analysé et ses Pokémon (habitat principal uniquement) sont posés dessus
+  const key = areaKey(lat, lon); if (MS.areas.has(key) || !MS.map) return; const grp = MS.L.layerGroup(); MS.areas.set(key, grp);
+  $('#mapinfo').textContent = 'Analyse du lieu…'; let ctx; try { ctx = await detectBiome(lat, lon); await loadInfo(); } catch { MS.areas.delete(key); $('#mapinfo').textContent = 'Données indisponibles.'; return; }
+  if (MS.areas.get(key) !== grp) return; const b = MS.manual || ctx.biome, list = await pinsFor(b, MS.show, lat, lon, ctx); if (MS.areas.get(key) !== grp) return;
+  list.forEach((p, i) => markerFor(p, i).addTo(grp)); grp.addTo(MS.pins); MS.ctx = ctx; MS.list = list.length;
+  while (MS.areas.size > 8) { const k = MS.areas.keys().next().value; MS.pins.removeLayer(MS.areas.get(k)); MS.areas.delete(k); }
+  const bn = BIOMES[b]; $('#mapinfo').innerHTML = list.length ? `${bn[1]} <b>${bn[0]}</b> · ${list.length} Pokémon` : `${bn[1]} <b>${bn[0]}</b> · aucun Pokémon ${MS.show === 'unlocked' ? 'débloqué ' : ''}ne vit ici${MS.show === 'unlocked' ? '. Passe en « Tous » ou ajoute des stickers' : ''} !`;
+}
+function resetAreas() { if (MS.pins) MS.pins.clearLayers(); MS.areas = new Map(); }
+async function renderPins() { if (!MS.map || !MS.center) return; resetAreas(); await genArea(MS.center[0], MS.center[1]); }
+async function mapAt(lat, lon, zoom) {
+  MS.center = [lat, lon]; resetAreas(); if (zoom) MS.map.setView([lat, lon], zoom, { animate: true }); if (MS.me) MS.me.setLatLng([lat, lon]); await genArea(lat, lon);
 }
 function mapLocate() {
   if (!navigator.geolocation) { $('#mapinfo').textContent = 'La géolocalisation n’est pas disponible. Touche la carte pour choisir un endroit.'; return; }
@@ -2163,6 +2167,7 @@ async function openMap() {
   try { await loadLeaflet(); } catch { MS.started = false; $('#mapinfo').textContent = 'La carte n’a pas pu se charger (connexion nécessaire).'; return; }
   const L = MS.L; MS.map = L.map('mapbox', { zoomControl: false, worldCopyJump: true, attributionControl: false }).setView([46.6, 2.4], 5);
   MS.tile = L.tileLayer(tileUrl(), { maxZoom: 18, maxNativeZoom: 16, attribution: 'Tiles © Esri · © OpenStreetMap' }).addTo(MS.map); MS.pins = L.layerGroup().addTo(MS.map); L.control.attribution({ prefix: false, position: 'bottomleft' }).addTo(MS.map);
+  let mv; MS.map.on('moveend', () => { clearTimeout(mv); mv = setTimeout(() => { if (!MS.map || MS.map.getZoom() < 11) return; const c = MS.map.getCenter(); genArea(c.lat, c.lng); }, 500); });
   MS.map.on('click', e => { hap(8); mapAt(e.latlng.lat, e.latlng.lng, Math.max(MS.map.getZoom(), 12)); });
   setTimeout(() => MS.map.invalidateSize(), 80); mapLocate();
 }
