@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-08.9">
+<meta name="build" content="2026-12-08.10">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1086,6 +1086,7 @@ function applySort() {
   list.forEach((p, i) => { ordIdx[p[0]] = i; cards.get(p[0]).el.style.order = i; });
   document.body.classList.toggle('fam', sortMode === 'fam');
 }
+function genView() { const p = genCounts(); if (gfx.art) for (let g = 1; g <= 9; g++) p[g] ||= .001; return p; } // mode artworks officiels : toutes les générations sont visibles (temporairement, sans rien débloquer vraiment)
 function genCounts() { const per = {}; for (const [id, c] of cards) if (store.items.has(id)) per[c.gen] = (per[c.gen] || 0) + 1; return per; }
 function tween(el, to) { // compteur animé
   const from = +el.dataset.v || 0; el.dataset.v = to; if (reduce || from === to) { el.textContent = to; return; }
@@ -1095,7 +1096,7 @@ function tween(el, to) { // compteur animé
 let lastCount = -1;
 function refresh(animate) {
   const q = norm($('#q').value.trim()); let shown = 0, i = 0;
-  const per = genCounts();
+  const per = genView();
   if (fGen && !per[fGen]) { fGen = 0; }
   for (const [id, c] of cards) {
     const have = store.items.has(id);
@@ -1129,7 +1130,7 @@ function renderFchips() {
 $('#fchips').onclick = e => { const b = e.target.closest('.fc'); if (!b) return; const k = b.dataset.k; hap(6);
   if (k === 'g') fGen = 0; else if (k === 's') fSt = 'all'; else if (k === 'o') { sortMode = 'num'; ls.set('sort', 'num'); applySort(); } else if (k[0] === 'b') fBiomes.delete(k.slice(1)); else fTypes.delete(+k.slice(1)); refresh(true); };
 function renderFilters() {
-  const per = genCounts(), tc = {}; for (const [id, c] of cards) if (per[c.gen]) for (const t of c.types) { (tc[t] ||= [0, 0])[1]++; if (store.items.has(id)) tc[t][0]++; }
+  const per = genView(), tc = {}; for (const [id, c] of cards) if (per[c.gen]) for (const t of c.types) { (tc[t] ||= [0, 0])[1]++; if (store.items.has(id)) tc[t][0]++; }
   const bc = {};
   if (INFO) { for (const [id, c] of cards) if (per[c.gen]) for (const b of INFO.s[id].bi || []) { (bc[b] ||= [0, 0])[1]++; if (store.items.has(id)) bc[b][0]++; } }
   else loadInfo().then(() => fdlg.open && renderFilters()).catch(() => {});
@@ -1172,7 +1173,7 @@ function goTo(id) {
   c.el.classList.remove('flash'); void c.el.offsetWidth; c.el.classList.add('flash');
 }
 let unlocked = {};
-function nextMissing(after = 0) { unlocked = genCounts();
+function nextMissing(after = 0) { unlocked = genView();
   for (let k = 1; k <= P.length; k++) { const id = ((after + k - 1) % P.length) + 1; if (!store.items.has(id) && unlocked[cards.get(id).gen]) return id; }
   return null;
 }
@@ -1933,7 +1934,7 @@ $('#sclose').onclick = () => closeD($('#sdlg')); $('#cclose').onclick = () => cl
 
 /* --- Statistiques --- */
 function renderStats() {
-  const per = genCounts(), gens = Object.keys(per).map(Number).sort((a, b) => a - b), total = gens.reduce((a, g) => a + genTotal[g], 0), n = store.items.size, pct = total ? n / total * 100 : 0;
+  const per = genView(), gens = Object.keys(per).map(Number).sort((a, b) => a - b), total = gens.reduce((a, g) => a + genTotal[g], 0), n = store.items.size, pct = total ? n / total * 100 : 0;
   const tc = {}; for (const [id, c] of cards) if (per[c.gen]) for (const t of c.types) { (tc[t] ||= [0, 0])[1]++; if (store.items.has(id)) tc[t][0]++; }
   const extra = [...store.vers.values()].reduce((a, v) => a + v.length - 1, 0), C = 2 * Math.PI * 54;
   const best = Object.entries(tc).filter(([, v]) => v[1] >= 3).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1])[0];
@@ -1983,7 +1984,7 @@ async function renderWall() {
   const W = 1800, M = 60, cols = Math.max(4, Math.ceil(Math.sqrt(N * 1.15))), cell = Math.floor((W - 2 * M) / cols), rows = Math.ceil(N / cols), HEAD = 260, H = HEAD + rows * cell + 140;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#171923'); g.addColorStop(1, '#0d0f16'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   c.fillStyle = '#fff'; c.font = '800 96px "Bricolage Grotesque", sans-serif'; c.textAlign = 'left'; c.fillText('Mon Pokédex', M, 130);
-  const per = genCounts(), total = Object.keys(per).reduce((a, k) => a + genTotal[k], 0); c.fillStyle = '#ffd84d'; c.font = '700 60px "Bricolage Grotesque", sans-serif'; c.textAlign = 'right'; c.fillText(`${N} / ${total}`, W - M, 130);
+  const per = genView(), total = Object.keys(per).reduce((a, k) => a + genTotal[k], 0); c.fillStyle = '#ffd84d'; c.font = '700 60px "Bricolage Grotesque", sans-serif'; c.textAlign = 'right'; c.fillText(`${N} / ${total}`, W - M, 130);
   c.fillStyle = 'rgba(255,255,255,.14)'; rrect(c, M, 170, W - 2 * M, 22, 11); c.fill(); c.fillStyle = '#ffd84d'; rrect(c, M, 170, Math.max(22, (W - 2 * M) * N / total), 22, 11); c.fill();
   for (let i = 0; i < N; i++) { const it = store.items.get(ids[i]); try { const im = await imgFrom(it.turl || it.url), x = M + (i % cols) * cell, y = HEAD + Math.floor(i / cols) * cell, p = cell * .06, k = Math.min((cell - 2 * p) / im.naturalWidth, (cell - 2 * p) / im.naturalHeight);
     c.drawImage(im, x + (cell - im.naturalWidth * k) / 2, y + (cell - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); } catch {} }
@@ -2225,7 +2226,7 @@ function renderGfx() {
 }
 $('#gbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; hap(8); sfx.tap();
   if (b.dataset.s) gfx.style = b.dataset.s; else if (b.dataset.k) gfx[b.dataset.k] = gfx[b.dataset.k] ? 0 : 1; else if (b.id === 'greset') gfx = { ...GD }; else return;
-  if (gfx.style === 'futur') document.documentElement.dataset.theme = 'dark'; applyGfx(); renderGfx(); if (typeof cards !== 'undefined' && loaded) for (const id of cards.keys()) if (!store.items.has(id)) paint(id); };
+  if (gfx.style === 'futur') document.documentElement.dataset.theme = 'dark'; applyGfx(); renderGfx(); if (typeof cards !== 'undefined' && loaded) { for (const id of cards.keys()) if (!store.items.has(id)) paint(id); refresh(); } };
 $('#gbody').oninput = e => { const r = e.target.dataset.r; if (!r) return; gfx[r] = +e.target.value; e.target.nextElementSibling.textContent = gfx[r] + ' px'; applyGfx(); };
 $('#gfxbtn').onclick = () => { renderGfx(); const m = $('#more'); m.classList.remove('open'); document.body.classList.remove('osheet'); $('#moretoggle').classList.remove('on'); $('#gdlg').showModal(); };
 $('#gclose').onclick = () => closeD($('#gdlg'));
