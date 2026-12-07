@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-07.1">
+<meta name="build" content="2026-12-07.2">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -569,6 +569,39 @@ dialog{border-radius:26px}
 .in-b,.in-real{transition:transform .2s var(--ease)}
 .in-b:hover,.in-real:hover{transform:translateY(-1px)}
 @media(prefers-reduced-motion:reduce){.daily,.slot,.tabs button{transition:none}}
+
+/* ---------- Particules & animations ---------- */
+.slot .pic .spk{position:absolute;left:50%;top:50%;width:var(--z);height:var(--z);margin:calc(var(--z)/-2);background:var(--c);border-radius:2px;z-index:6;pointer-events:none;
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spk 1s var(--dl) cubic-bezier(.2,.7,.3,1) forwards;opacity:0}
+@keyframes spk{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(.4)}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--r)*-2.2)) scale(1.5) rotate(180deg)}}
+.slot .pic .ring{position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;margin:-15% 0 0 -15%;border-radius:50%;border:3px solid #fff;box-shadow:0 0 18px var(--gold);z-index:6;pointer-events:none;animation:ringx .8s ease-out forwards}
+@keyframes ringx{to{transform:scale(4.2);opacity:0}}
+.daily:after{content:"";position:absolute;top:-30%;bottom:-30%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-18deg);animation:dshine 6s ease-in-out 1.2s infinite;pointer-events:none}
+@keyframes dshine{0%,60%{left:-60%}100%{left:130%}}
+.daily .dp{animation:dfloat 4s ease-in-out infinite}
+@keyframes dfloat{50%{transform:translateY(-4px) rotate(-3deg)}}
+.daily .dpart{position:absolute;bottom:-12px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none;animation:drise var(--t) var(--d) ease-in infinite;opacity:0}
+@keyframes drise{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:.8}100%{opacity:0;transform:translateY(-90px) translateX(14px) scale(1.1)}}
+.daily:active{transform:scale(.98)}
+.grid .slot.in:nth-child(odd){animation-name:cardIn}
+header .lens{transition:transform .6s var(--ease)}header .lens:hover{transform:rotate(360deg) scale(1.1)}
+/* ---------- Barre d'outils bureau ---------- */
+@media(min-width:701px){
+  .controls{gap:10px}
+  #moretoggle{display:grid;width:auto;padding:0 14px;height:38px;grid-auto-flow:column;gap:6px;align-items:center}
+  #moretoggle:after{content:"Options";font-size:14px;font-weight:500}
+  #moretoggle.on{background:#fff;color:var(--red2)}
+  .more{display:none}
+  .more.open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:absolute;right:18px;top:calc(100% - 4px);z-index:70;width:min(430px,92vw);padding:14px;
+    background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:dIn .28s var(--ease)}
+  .more .btn{color:var(--ink);background:var(--bg2);border:1px solid var(--line);backdrop-filter:none;text-align:left;justify-content:flex-start}
+  .more .btn:hover{background:color-mix(in srgb,var(--red) 10%,var(--bg2))}
+  .more .btn.on,.more .tg.on{background:var(--red);color:#fff;border-color:var(--red)}
+  .more .range{grid-column:1/-1;color:var(--ink);display:flex}.more .range input{flex:1;width:auto}
+  .more .sp{display:none}.more .olbl{display:inline}.more .btn.icon{width:auto;padding:0 14px;height:auto;min-height:38px;display:flex;gap:6px;align-items:center}
+  .more .bkinfo{grid-column:1/-1;color:var(--mute);display:block}
+  .more #autobtn,.more #cloudbtn,.more #install{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -814,10 +847,18 @@ function toggleFav(id, silent) {
   hap(on ? [10, 30, 14] : 6); if (on) sfx.pop(); if (!silent) toast(on ? `⭐ ${P[id-1][1]} ajouté aux favoris` : `${P[id-1][1]} retiré des favoris`, null, null, 1800);
   if (fSt === 'fav') refresh(); else renderFchips(); const vb = $('#vfav'); if (vb && vIds[vi] === id) vb.textContent = on ? '★' : '☆'; return on;
 }
+
+function sparkle(pic, id) {
+  if (reduce) return;
+  const t = P[id - 1][6], c = TYPES[t[0]][1], c2 = TYPES[t[t.length - 1]][1];
+  pic.insertAdjacentHTML('beforeend', '<i class="ring"></i>' + Array.from({ length: 10 }, (_, i) => `<i class="spk" style="--a:${i * 36 + Math.random() * 20}deg;--r:${46 + Math.random() * 22}%;--c:${i % 2 ? c : c2};--z:${5 + Math.random() * 7}px;--dl:${Math.random() * .15}s"></i>`).join(''));
+  setTimeout(() => pic.querySelectorAll('.ring,.spk').forEach(e => e.remove()), 1300);
+  try { const r = pic.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 16, false, [c, c2, '#fff', '#ffd84d']); } catch {}
+}
 function paint(id, animate) {
   const c = cards.get(id), it = store.items.get(id), pic = c.el.querySelector('.pic');
   pic.innerHTML = ''; pic.style.setProperty('--img', it ? `url("${it.turl || it.url}")` : 'none');
-  if (it) { const im = new Image(); im.src = it.turl || it.url; im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; if (animate) im.className = 'stick'; pic.appendChild(im);
+  if (it) { const im = new Image(); im.src = it.turl || it.url; im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; if (animate) { im.className = 'stick'; sparkle(pic, id); } pic.appendChild(im);
     const nv = store.vers.get(id).length; if (nv > 1) { const bd = document.createElement('span'); bd.className = 'vbadge'; bd.textContent = '✦ ' + nv; bd.title = nv + ' versions'; pic.appendChild(bd); } }
   c.el.classList.toggle('empty', !it); c.el.classList.toggle('done', !!it);
 }
@@ -908,6 +949,7 @@ function resetFilters(noRefresh) { fGen = 0; fSt = 'all'; fTypes.clear(); fBiome
 $('#freset').onclick = () => { resetFilters(); sortMode = 'num'; ls.set('sort', 'num'); applySort(); refresh(true); };
 $('#fdone').onclick = () => closeD(fdlg); $('#fclose').onclick = () => closeD(fdlg);
 $('#fbtn').onclick = () => { renderFilters(); fdlg.showModal(); };
+document.addEventListener('pointerdown', e => { const m = $('#more'); if (innerWidth > 700 && m.classList.contains('open') && !m.contains(e.target) && !e.target.closest('#moretoggle')) { m.classList.remove('open'); $('#moretoggle').classList.remove('on'); $('#moretoggle').setAttribute('aria-expanded', false); } });
 $('#moretoggle').onclick = () => { const o = $('#more').classList.toggle('open'); $('#moretoggle').classList.toggle('on', o); $('#moretoggle').setAttribute('aria-expanded', o); };
 $('#cs').value = ls.get('cs', 132); document.documentElement.style.setProperty('--cs', $('#cs').value + 'px');
 $('#cs').oninput = e => { document.documentElement.style.setProperty('--cs', e.target.value + 'px'); ls.set('cs', e.target.value); };
@@ -1815,14 +1857,15 @@ function setTab(t) {
 }
 
 /* ---------- Pokémon du jour ---------- */
-const dailyId = () => { const k = new Date().toISOString().slice(0, 10); let h = 2166136261; for (const c of k) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) % 1025 + 1; };
+const dailyId = () => { const own = [...store.items.keys()].sort((a, b) => a - b); if (!own.length) return 0; const k = new Date().toISOString().slice(0, 10); let h = 2166136261; for (const c of k) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return own[(h >>> 0) % own.length]; };
 async function renderDaily() {
   const el = $('#daily'); if (!el) return;
+  const id = dailyId(); if (!id) { el.hidden = true; return; }
   try { await loadInfo(); } catch { el.hidden = true; return; }
-  const id = dailyId(), d = INFO.s[id], [, fr, , , , , types] = P[id - 1], it = store.items.get(id);
+  const d = INFO.s[id], [, fr, , , , , types] = P[id - 1], it = store.items.get(id);
   const fun = d.fx ? d.fx.t : (d.an && d.an[0] ? 'Dans la vraie vie : ' + d.an[0].e + '.' : d.g);
   el.style.setProperty('--c1', TYPES[types[0]][1]); el.style.setProperty('--c2', TYPES[types[types.length - 1]][1]);
-  el.innerHTML = `<span class="dp">${it ? `<img src="${it.turl || it.url}" alt="">` : TEMOJI[types[0]]}</span><span class="dt"><small>🌟 Pokémon du jour · #${String(id).padStart(4, '0')}</small><b>${esc(fr)}</b><p>${esc(fun)}</p></span><span class="go">❯</span>`;
+  el.innerHTML = `<span class="dp">${it ? `<img src="${it.turl || it.url}" alt="">` : TEMOJI[types[0]]}</span><span class="dt"><small>🌟 Ton Pokémon du jour · #${String(id).padStart(4, '0')}</small><b>${esc(fr)}</b><p>${esc(fun)}</p></span><span class="go">❯</span>${Array.from({ length: 9 }, (_, i) => `<i class="dpart" style="--x:${(i * 11 + 6) % 100}%;--d:${(i * 0.7 % 4).toFixed(1)}s;--s:${6 + i % 4 * 3}px;--t:${5 + i % 3 * 2}s"></i>`).join('')}`;
   el.hidden = false; el.dataset.id = id;
 }
 $('#daily').onclick = () => { const id = +$('#daily').dataset.id; if (!id) return; hap(8); sfx.tap();
