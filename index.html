@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-08.3">
+<meta name="build" content="2026-12-08.4">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -640,7 +640,6 @@ header{box-shadow:0 4px 0 var(--ink2)}
 .hdeco:before{display:block;content:"";position:absolute;right:-70px;top:-110px;width:260px;height:260px;border-radius:50%;border:34px solid rgba(0,0,0,.08);background:none;pointer-events:none}
 .hdeco:after{content:"";position:absolute;right:150px;top:-26px;width:70px;height:70px;border-radius:50%;background:var(--gold);opacity:.9;pointer-events:none;animation:hdrfloat 7s ease-in-out infinite}
 @keyframes hdrfloat{50%{transform:translate(-14px,10px)}}
-.bar{z-index:1}
 h1{font-size:25px;letter-spacing:-.2px;font-weight:800}
 h1 small{display:block;width:fit-content;margin-top:5px;padding:1px 8px;border-radius:99px;background:var(--ink2);color:#fff;opacity:1;font-size:10px;letter-spacing:1.6px}
 .lens{width:46px;height:46px;border:4px solid var(--ink2);background:#59d4ff;box-shadow:0 var(--sd) 0 var(--ink2);position:relative}
@@ -783,6 +782,9 @@ header .btn.on{background:var(--gold);color:var(--ink2)}
 [data-style=futur] #quizbtn.on{background:var(--fz);color:#fff;box-shadow:0 0 18px var(--fz)}
 @media(min-width:701px){#tabs{display:none}}
 @media(max-width:700px){#quizbtn{display:none}#mapbox{height:62dvh}}
+
+.mode2{display:none}
+@media(max-width:700px){.more .btn.icon{display:flex;gap:6px;align-items:center;height:auto;min-height:40px}.more .mode2{display:flex;flex-basis:100%;order:-1;background:var(--bg2);border:1px solid var(--line);box-shadow:none}.more .mode2 button{flex:1;color:var(--ink);padding:9px 6px;font-size:13.5px;opacity:1}.more .mode2 button.on{background:var(--red);color:#fff}}
 </style>
 </head>
 <body>
@@ -793,13 +795,14 @@ header .btn.on{background:var(--gold);color:var(--ink2)}
     <div class="counter" id="counter"><b id="cn">0</b><span id="ctot"></span></div>
     <div class="prog"><i id="bar"></i></div>
     <div class="controls">
-    <div class="seg mode" id="mode"><button data-m="prof" title="Éditer : ajouter et modifier les stickers">🎓<span class="lbl"> Professeur</span></button><button data-m="explorer" title="Observer ta collection">🔭<span class="lbl"> Explorateur</span></button><button data-m="map" title="Carte : les Pokémon autour de toi">🗺️<span class="lbl"> Carte</span></button></div>
+    <div class="seg mode modeseg" id="mode"><button data-m="prof" title="Éditer : ajouter et modifier les stickers">🎓<span class="lbl"> Professeur</span></button><button data-m="explorer" title="Observer ta collection">🔭<span class="lbl"> Explorateur</span></button><button data-m="map" title="Carte : les Pokémon autour de toi">🗺️<span class="lbl"> Carte</span></button></div>
       <div class="search"><input type="search" id="q" placeholder="Nom, n°, type, biome, mot-clé…" autocomplete="off"><kbd>/</kbd></div>
       <button class="btn" id="fbtn" title="Filtrer et trier (génération, type, statut…)">🎚️<span class="lbl"> Filtres</span><span class="fbadge" id="fbadge" hidden></span></button>
       <button class="btn icon" id="moretoggle" title="Filtres et options" aria-expanded="false">⚙</button>
       <button class="btn gold prof-only" id="add"><span class="plus">＋</span><span class="lbl"> Ajouter des images</span></button>
       <button class="btn" id="quizbtn" title="Quiz : quel Pokémon es-tu ?">🧬<span class="lbl"> Quiz</span></button>
       <div class="more" id="more">
+      <div class="seg modeseg mode2" id="mode2"><button data-m="prof">🎓 Professeur</button><button data-m="explorer">🔭 Explorateur</button><button data-m="map">🗺️ Carte</button></div>
       <button class="btn" id="gfxbtn" style="grid-column:1/-1">🎨<span class="olbl"> Options graphiques</span></button>
       <button class="btn" id="statbtn" title="Statistiques de ma collection">📊<span class="olbl"> Statistiques</span><span class="lbl2"></span></button>
       <button class="btn prof-only" id="nextm" title="Aller au prochain Pokémon manquant">🎯 Prochain manquant</button>
@@ -1592,14 +1595,14 @@ $('#sh').oninput = e => { setSh(e.target.value); ls.set('sh', e.target.value); }
 function setMode(m, notify) {
   const go = () => {
     mode = m; ls.set('mode', m); document.body.dataset.mode = m;
-    document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    document.querySelectorAll('.modeseg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     if (dlg.open) closeDlg(); if (typeof dockMode === 'function') dockMode();
     applyViews(); if (notify) refresh(true);
   };
   if (notify && document.startViewTransition && !reduce) document.startViewTransition(go); else go();
   if (notify) { hap(15); sfx.pop(); toast(m === 'prof' ? '🎓 Mode Professeur : ajoute et modifie tes stickers' : m === 'map' ? '🗺️ Carte : les Pokémon autour de toi' : '🔭 Mode Explorateur : observe ta collection'); }
 }
-$('#mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (tab === 'quiz') setTabVT('grid'); if (b.dataset.m !== mode) setMode(b.dataset.m, true); };
+document.querySelectorAll('.modeseg').forEach(el => el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (tab === 'quiz') setTabVT('grid'); if (b.dataset.m !== mode) setMode(b.dataset.m, true); if (el.id === 'mode2') toggleOptions(false); });
 
 /* ---------- Visionneuse (mode Explorateur) ---------- */
 const vw = $('#view'); let vIds = [], vi = 0, vv = 0;
