@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-07.3">
+<meta name="build" content="2026-12-07.4">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -630,11 +630,61 @@ header .btn.gold:active{transform:scale(.96);box-shadow:none}
 .dh{background:var(--red);border-bottom:0}
 .daily{background:var(--c1)}.daily:before{display:none}
 .tabs button.on{background:var(--red);box-shadow:none}
+
+/* ---------- Flat & fancy : aplats, contours, ombres franches ---------- */
+:root{--ink2:#1b1d25;--hard:#7d1220}
+header{box-shadow:0 4px 0 var(--ink2)}
+.hdeco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.hdeco:before{display:block;content:"";position:absolute;right:-70px;top:-110px;width:260px;height:260px;border-radius:50%;border:34px solid rgba(0,0,0,.08);background:none;pointer-events:none}
+.hdeco:after{content:"";position:absolute;right:150px;top:-26px;width:70px;height:70px;border-radius:50%;background:var(--gold);opacity:.9;pointer-events:none;animation:hdrfloat 7s ease-in-out infinite}
+@keyframes hdrfloat{50%{transform:translate(-14px,10px)}}
+.bar{z-index:1}
+h1{font-size:25px;letter-spacing:-.2px;font-weight:800}
+h1 small{display:block;width:fit-content;margin-top:5px;padding:1px 8px;border-radius:99px;background:var(--ink2);color:#fff;opacity:1;font-size:10px;letter-spacing:1.6px}
+.lens{width:46px;height:46px;border:4px solid var(--ink2);background:#59d4ff;box-shadow:0 3px 0 var(--ink2);position:relative}
+.lens:before{content:"";position:absolute;inset:auto 0 0 0;height:50%;background:#fff;border-radius:0 0 50% 50%;opacity:.0}
+.counter{background:#fff;color:var(--ink2);border:3px solid var(--ink2);border-radius:14px;box-shadow:0 3px 0 var(--ink2);padding:4px 14px}
+.counter b{color:var(--red);font-size:22px}.counter span{color:var(--mute);opacity:1;font-weight:600}
+.prog{height:12px;background:var(--hard);border:3px solid var(--ink2);border-radius:99px;box-shadow:0 2px 0 var(--ink2)}
+.prog i{background:var(--gold);border-radius:99px;position:relative}
+.prog i:after{content:"";position:absolute;right:0;top:0;bottom:0;width:6px;border-radius:99px;background:#fff;opacity:.8}
+.seg{background:var(--hard);border:3px solid var(--ink2);border-radius:14px;box-shadow:0 3px 0 var(--ink2)}
+.seg button.on{background:var(--gold);color:var(--ink2);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.search input{border:3px solid var(--ink2);border-radius:14px;box-shadow:0 3px 0 var(--ink2);padding-top:7px;padding-bottom:7px;transition:transform .15s var(--ease),box-shadow .15s}
+.search input:focus{transform:translateY(2px);box-shadow:0 1px 0 var(--ink2),0 0 0 4px rgba(255,216,77,.7)}
+header .btn{background:#fff;color:var(--red2);border:3px solid var(--ink2);border-radius:14px;box-shadow:0 3px 0 var(--ink2);font-weight:700;padding:5px 13px}
+header .btn:hover{background:#fff4f4;transform:translateY(-2px);box-shadow:0 5px 0 var(--ink2)}
+header .btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink2)}
+header .btn.gold{background:var(--gold);color:var(--ink2);box-shadow:0 3px 0 var(--ink2)}
+header .btn.gold:hover{background:#ffe27a;box-shadow:0 5px 0 var(--ink2);transform:translateY(-2px)}
+#moretoggle.on{background:var(--gold);color:var(--ink2)}
+.fc{background:var(--ink2);color:#fff;border:0}
+.chip{background:var(--hard);color:#fff;border:2px solid var(--ink2)}
+.chip.on{background:var(--gold);color:var(--ink2)}
+.tabs{border:3px solid var(--ink2);box-shadow:0 3px 0 var(--ink2);background:var(--card);border-radius:16px;padding:3px}
+.tabs button{border-radius:11px;font-weight:700}
+.tabs button.on{background:var(--red);box-shadow:0 2px 0 var(--hard)}
+.daily{border:3px solid var(--ink2);box-shadow:6px 6px 0 var(--ink2);border-radius:20px}
+.daily:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--ink2)}
+.daily:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--ink2)}
+.daily .dp{background:#fff;box-shadow:0 0 0 3px var(--ink2)}
+.slot{box-shadow:0 3px 0 color-mix(in srgb,var(--ink2) 14%,transparent)}
+:root[data-theme=dark] .slot{box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.slot.done:hover{border-color:var(--ink2);box-shadow:5px 6px 0 var(--h1);transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) translate(-2px,-4px)}
+.slot.done:before{display:none}
+.slot.done{background:color-mix(in srgb,var(--card) 90%,var(--h1))}
+.slot>.tbar{height:7px;background:var(--h1);box-shadow:inset -999px 0 0 transparent}
+.slot>.tbar:after{content:"";position:absolute;right:0;top:0;bottom:0;width:50%;background:var(--h2)}
+.dock{border:3px solid var(--ink2);box-shadow:0 4px 0 var(--ink2);backdrop-filter:none;background:var(--card)}
+.dh{border-bottom:3px solid var(--ink2)}
+dialog{border:3px solid var(--ink2)}
+.more.open{border:3px solid var(--ink2)!important;box-shadow:6px 6px 0 var(--ink2)!important}
+@media(max-width:700px){h1 small{display:none}.hdeco:after{right:90px}}
 </style>
 </head>
 <body>
 <header>
-  <div id="obackdrop"></div>
+  <div id="obackdrop"></div><div class="hdeco"></div>
   <div class="bar">
     <div class="brand"><div class="lens"></div><h1>Mon Pokédex<small>Collection stickers</small></h1></div>
     <div class="counter" id="counter"><b id="cn">0</b><span id="ctot"></span></div>
