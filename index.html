@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-08.10">
+<meta name="build" content="2026-12-08.11">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1056,11 +1056,12 @@ function sparkle(pic, id) {
 }
 function paint(id, animate) {
   const c = cards.get(id), it = store.items.get(id), pic = c.el.querySelector('.pic');
-  pic.innerHTML = ''; pic.style.setProperty('--img', it ? `url("${it.turl || it.url}")` : 'none');
-  if (it) { const im = new Image(); im.src = it.turl || it.url; im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; if (animate) { im.className = 'stick'; sparkle(pic, id); } pic.appendChild(im);
-    const nv = store.vers.get(id).length; if (nv > 1) { const bd = document.createElement('span'); bd.className = 'vbadge'; bd.textContent = '✦ ' + nv; bd.title = nv + ' versions'; pic.appendChild(bd); } }
-  if (!it && gfx.art) { const im = new Image(); im.src = ART(id); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.className = 'oart'; pic.appendChild(im); }
-  pic.classList.toggle('hasart', !it && !!gfx.art);
+  if (animate && it && gfx.art && gfx.artAuto) { gfx.art = 0; gfx.artAuto = 0; applyGfx(); setTimeout(() => { for (const k of cards.keys()) paint(k); refresh(); }, 0); } // 1er sticker ajouté : on repasse sur tes images
+  const art = !!gfx.art; // mode artworks : affiche l'artwork officiel à la place (affichage seulement, tes stickers restent intacts)
+  pic.innerHTML = ''; pic.style.setProperty('--img', it ? `url("${art ? ART(id) : (it.turl || it.url)}")` : 'none');
+  if (it || art) { const im = new Image(); im.src = art ? ART(id) : (it.turl || it.url); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; if (art && !it) im.className = 'oart'; else if (animate) { im.className = 'stick'; sparkle(pic, id); } pic.appendChild(im); }
+  if (it) { const nv = store.vers.get(id).length; if (nv > 1) { const bd = document.createElement('span'); bd.className = 'vbadge'; bd.textContent = '✦ ' + nv; bd.title = nv + ' versions'; pic.appendChild(bd); } }
+  pic.classList.toggle('hasart', art && !it);
   c.el.classList.toggle('empty', !it); c.el.classList.toggle('done', !!it);
 }
 let loaded = false, shownCount = 0;
@@ -2220,13 +2221,13 @@ function renderGfx() {
   ${sw('grad', 'Dégradé des cartes', 'Fond dégradé et reflet holographique des cartes obtenues')}
   <div class="grow" ${fut ? 'style="opacity:.45"' : ''}><div><b>Épaisseur des contours</b><small>Le trait sombre autour des boutons, cartes et fenêtres${fut ? ' (style flat uniquement)' : ''}</small></div><input type="range" min="0" max="5" step="1" value="${gfx.ol}" data-r="ol"><em>${gfx.ol} px</em></div>
   <div class="grow" ${fut ? 'style="opacity:.45"' : ''}><div><b>Ombres franches</b><small>Relief décalé sous les éléments</small></div><input type="range" min="0" max="8" step="1" value="${gfx.sd}" data-r="sd"><em>${gfx.sd} px</em></div>
-  ${sw('art', 'Artworks officiels sur les cases vides', 'Affiche l’artwork officiel dans les cases pas encore remplies (tes stickers ne sont jamais touchés)')}
+  ${sw('art', 'Artworks officiels', 'Affiche temporairement les artworks officiels à la place de tout, tes stickers compris. Rien n’est supprimé : désactive pour les retrouver')}
   ${sw('fx', 'Particules & étincelles', 'Étincelles, bulles et reflets animés')}
   <div class="grow"><div><b>Réinitialiser</b><small>Revenir aux réglages d’origine</small></div><button class="btn" id="greset" style="color:var(--ink);background:var(--bg2);border:1px solid var(--line)">↺ Réinitialiser</button></div>`;
 }
 $('#gbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; hap(8); sfx.tap();
   if (b.dataset.s) gfx.style = b.dataset.s; else if (b.dataset.k) gfx[b.dataset.k] = gfx[b.dataset.k] ? 0 : 1; else if (b.id === 'greset') gfx = { ...GD }; else return;
-  if (gfx.style === 'futur') document.documentElement.dataset.theme = 'dark'; applyGfx(); renderGfx(); if (typeof cards !== 'undefined' && loaded) { for (const id of cards.keys()) if (!store.items.has(id)) paint(id); refresh(); } };
+  if (gfx.style === 'futur') document.documentElement.dataset.theme = 'dark'; applyGfx(); renderGfx(); if (typeof cards !== 'undefined' && loaded) { delete gfx.artAuto; for (const id of cards.keys()) paint(id); refresh(); } };
 $('#gbody').oninput = e => { const r = e.target.dataset.r; if (!r) return; gfx[r] = +e.target.value; e.target.nextElementSibling.textContent = gfx[r] + ' px'; applyGfx(); };
 $('#gfxbtn').onclick = () => { renderGfx(); const m = $('#more'); m.classList.remove('open'); document.body.classList.remove('osheet'); $('#moretoggle').classList.remove('on'); $('#gdlg').showModal(); };
 $('#gclose').onclick = () => closeD($('#gdlg'));
@@ -2413,7 +2414,7 @@ addEventListener('appinstalled', () => { $('#install').hidden = true; toast('�
 try { navigator.storage?.persist?.(); } catch {} // demande au navigateur de ne pas effacer les stickers automatiquement
 setMode(mode, false);
 buildGrid(); applySort(); initReveal(); refresh(true);
-store.load().then(() => { loaded = true; if (gfx.art == null) { gfx.art = store.items.size ? 0 : 1; applyGfx(); } if (gfx.art) for (const id of cards.keys()) if (!store.items.has(id)) paint(id); bk.startup(); autoInit(); for (const id of store.items.keys()) paint(id); refresh(true); renderDaily(); });
+store.load().then(() => { loaded = true; if (gfx.art == null) { gfx.art = store.items.size ? 0 : 1; gfx.artAuto = gfx.art; applyGfx(); } if (gfx.art) for (const id of cards.keys()) paint(id); bk.startup(); autoInit(); for (const id of store.items.keys()) paint(id); refresh(true); renderDaily(); });
 </script>
 </body>
 </html>
