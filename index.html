@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-07.8">
+<meta name="build" content="2026-12-08.1">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" media="print" onload="this.media='all'">
 <script src="pokemon-data.js"></script>
 <style>
 :root{
@@ -124,6 +125,7 @@ main{max-width:1500px;margin:0 auto;padding:22px 18px 90px}
 .empty-msg{padding:80px 20px;text-align:center;color:var(--mute);font-size:18px}
 .empty-msg b{display:block;font-size:48px;animation:float 2s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-10px)}}
+
 
 
 /* ---------- Pokémon du jour ---------- */
@@ -756,6 +758,29 @@ body.hid *,body.hid *:before,body.hid *:after{animation-play-state:paused!import
 [data-style=futur] .slot.done>.tbar:after{background:var(--fm)}
 [data-style=futur] .slot .num{color:#6db0ff}
 [data-style=futur] .search input:focus{box-shadow:0 0 0 1px var(--fm),0 0 22px rgba(46,139,255,.7)}
+
+/* ---------- Carte ---------- */
+#mapview{margin:0 0 16px}
+.mapbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.mapbar select{padding:8px 12px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600;max-width:100%}
+.mapbar .btn{color:var(--ink);background:var(--card);border:1px solid var(--line)}
+.mapbar .gseg button{background:var(--card);border:1px solid var(--line)}.mapbar .gseg button.on{background:var(--red);color:#fff;border-color:var(--red)}
+#mapbox{height:min(68dvh,720px);min-height:380px;border-radius:20px;overflow:hidden;border:var(--ol,3px) solid var(--ink2,#1b1d25);background:var(--bg2);box-shadow:0 var(--sd,3px) 0 var(--ink2,#1b1d25);z-index:1;position:relative}
+.mapinfo{margin:10px 2px 0;color:var(--mute);font-size:13.5px;line-height:1.4}
+.mpin{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#fff;border:3px solid var(--c,#e0323f);box-shadow:0 3px 8px rgba(0,0,0,.3);position:relative;animation:mpop .5s var(--ease) backwards;animation-delay:var(--d,0s)}
+.mpin img{width:44px;height:44px;max-width:none;object-fit:contain;display:block}
+:root[data-theme=dark] #mapbox .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}.mpin.lock{filter:saturate(.75)}
+.mpin i{position:absolute;right:-4px;bottom:-4px;font-size:13px;font-style:normal;background:#fff;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+@keyframes mpop{from{transform:scale(0)}}
+.mme{width:20px;height:20px;border-radius:50%;background:#2e8bff;border:3px solid #fff;box-shadow:0 0 0 0 rgba(46,139,255,.6);animation:mpulse 2s infinite}
+@keyframes mpulse{70%{box-shadow:0 0 0 22px rgba(46,139,255,0)}100%{box-shadow:0 0 0 0 rgba(46,139,255,0)}}
+.leaflet-container{font-family:var(--font)}
+body[data-mode=map] .prof-only,body[data-mode=map] #none,body[data-mode=map] .daily,body[data-mode=map] #fbtn,body[data-mode=map] .search,body[data-mode=map] .fchips{display:none!important}
+#quizbtn{margin-left:auto}
+header .btn.on{background:var(--gold);color:var(--ink2)}
+[data-style=futur] #quizbtn.on{background:var(--fz);color:#fff;box-shadow:0 0 18px var(--fz)}
+@media(min-width:701px){#tabs{display:none}}
+@media(max-width:700px){#quizbtn{display:none}#mapbox{height:62dvh}}
 </style>
 </head>
 <body>
@@ -766,11 +791,12 @@ body.hid *,body.hid *:before,body.hid *:after{animation-play-state:paused!import
     <div class="counter" id="counter"><b id="cn">0</b><span id="ctot"></span></div>
     <div class="prog"><i id="bar"></i></div>
     <div class="controls">
-    <div class="seg mode" id="mode"><button data-m="prof" title="Éditer : ajouter et modifier les stickers">🎓<span class="lbl"> Professeur</span></button><button data-m="explorer" title="Observer ta collection">🔭<span class="lbl"> Explorateur</span></button></div>
+    <div class="seg mode" id="mode"><button data-m="prof" title="Éditer : ajouter et modifier les stickers">🎓<span class="lbl"> Professeur</span></button><button data-m="explorer" title="Observer ta collection">🔭<span class="lbl"> Explorateur</span></button><button data-m="map" title="Carte : les Pokémon autour de toi">🗺️<span class="lbl"> Carte</span></button></div>
       <div class="search"><input type="search" id="q" placeholder="Nom, n°, type, biome, mot-clé…" autocomplete="off"><kbd>/</kbd></div>
       <button class="btn" id="fbtn" title="Filtrer et trier (génération, type, statut…)">🎚️<span class="lbl"> Filtres</span><span class="fbadge" id="fbadge" hidden></span></button>
       <button class="btn icon" id="moretoggle" title="Filtres et options" aria-expanded="false">⚙</button>
       <button class="btn gold prof-only" id="add"><span class="plus">＋</span><span class="lbl"> Ajouter des images</span></button>
+      <button class="btn" id="quizbtn" title="Quiz : quel Pokémon es-tu ?">🧬<span class="lbl"> Quiz</span></button>
       <div class="more" id="more">
       <button class="btn" id="gfxbtn" style="grid-column:1/-1">🎨<span class="olbl"> Options graphiques</span></button>
       <button class="btn" id="statbtn" title="Statistiques de ma collection">📊<span class="olbl"> Statistiques</span><span class="lbl2"></span></button>
@@ -794,6 +820,11 @@ body.hid *,body.hid *:before,body.hid *:after{animation-play-state:paused!import
 <main>
   <div class="tabs" id="tabs"><button data-v="grid" class="on">🎴 Collection</button><button data-v="quiz">🧬 Quiz</button></div>
   <button class="daily" id="daily" hidden aria-label="Pokémon du jour"></button>
+  <section id="mapview" hidden>
+    <div class="mapbar"><div class="gseg" id="mapshow"><button data-s="unlocked" class="on">🎴 Débloqués</button><button data-s="all">🌍 Tous</button></div>
+      <select id="mapbiome" aria-label="Environnement"></select><button class="btn" id="maploc">📍 Ma position</button></div>
+    <div id="mapbox"></div><div class="mapinfo" id="mapinfo">Localisation en cours…</div>
+  </section>
   <section id="quizview" hidden></section>
   <div class="grid" id="grid"></div>
   <div class="empty-msg" id="none" hidden><b>🫥</b>Aucun Pokémon ne correspond.</div>
@@ -982,7 +1013,7 @@ const GEN = ['I','II','III','IV','V','VI','VII','VIII','IX'];
 const genTotal = {}; P.forEach(p => genTotal[p[3]] = (genTotal[p[3]] || 0) + 1);
 const favs = new Set((() => { try { return JSON.parse(ls.get('favs', '[]')); } catch { return []; } })());
 const saveFavs = () => ls.set('favs', JSON.stringify([...favs]));
-let fGen = 0, fSt = 'all', fTypes = new Set(), fBiomes = new Set(), mode = ls.get('mode', 'prof') === 'explorer' ? 'explorer' : 'prof';
+let fGen = 0, fSt = 'all', fTypes = new Set(), fBiomes = new Set(), mode = ['explorer', 'map'].includes(ls.get('mode', 'prof')) ? ls.get('mode', 'prof') : 'prof';
 
 function buildGrid() {
   const frag = document.createDocumentFragment();
@@ -1561,12 +1592,12 @@ function setMode(m, notify) {
     mode = m; ls.set('mode', m); document.body.dataset.mode = m;
     document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     if (dlg.open) closeDlg(); if (typeof dockMode === 'function') dockMode();
-    if (notify) refresh(true);
+    applyViews(); if (notify) refresh(true);
   };
   if (notify && document.startViewTransition && !reduce) document.startViewTransition(go); else go();
-  if (notify) { hap(15); sfx.pop(); toast(m === 'prof' ? '🎓 Mode Professeur : ajoute et modifie tes stickers' : '🔭 Mode Explorateur : observe ta collection'); }
+  if (notify) { hap(15); sfx.pop(); toast(m === 'prof' ? '🎓 Mode Professeur : ajoute et modifie tes stickers' : m === 'map' ? '🗺️ Carte : les Pokémon autour de toi' : '🔭 Mode Explorateur : observe ta collection'); }
 }
-$('#mode').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m, true); };
+$('#mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (tab === 'quiz') setTabVT('grid'); if (b.dataset.m !== mode) setMode(b.dataset.m, true); };
 
 /* ---------- Visionneuse (mode Explorateur) ---------- */
 const vw = $('#view'); let vIds = [], vi = 0, vv = 0;
@@ -1863,8 +1894,9 @@ document.addEventListener('pointerdown', e => { // ondulation au toucher
 // dock (mobile) : se cache en descendant, revient en remontant
 const dock = $('#dock'); let lastY = scrollY;
 addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - lastY) > 10) { dock.classList.toggle('hide', y > lastY && y > 120); lastY = y; } }, { passive: true });
-function dockMode() { const prof = mode === 'prof'; $('#dkmode .ic').textContent = prof ? '🔭' : '🎓'; $('#dkmode small').textContent = prof ? 'Explorer' : 'Professeur'; $('#dkmain .ic').textContent = prof ? '＋' : '🎲'; $('#dkmain').setAttribute('aria-label', prof ? 'Ajouter des images' : 'Pokémon au hasard'); }
-$('#dkmode').onclick = () => setMode(mode === 'prof' ? 'explorer' : 'prof', true);
+const NEXTM = { prof: ['🔭', 'Explorer', 'explorer'], explorer: ['🗺️', 'Carte', 'map'], map: ['🎓', 'Professeur', 'prof'] };
+function dockMode() { const prof = mode === 'prof', n = NEXTM[mode]; $('#dkmode .ic').textContent = n[0]; $('#dkmode small').textContent = n[1]; $('#dkmain .ic').textContent = prof ? '＋' : '🎲'; $('#dkmain').setAttribute('aria-label', prof ? 'Ajouter des images' : 'Pokémon au hasard'); }
+$('#dkmode').onclick = () => { if (tab === 'quiz') setTab('grid'); setMode(NEXTM[mode][2], true); };
 $('#dkfilter').onclick = () => $('#fbtn').click();
 const toggleOptions = on => { const o = on ?? !$('#more').classList.contains('open'); $('#more').classList.toggle('open', o); document.body.classList.toggle('osheet', o); };
 $('#dkopts').onclick = () => toggleOptions(); $('#obackdrop').onclick = () => toggleOptions(false);
@@ -2010,11 +2042,98 @@ const AXW = ['chaleureux', 'combatif', 'paisible', 'rusé', 'espiègle', 'mysté
 let qz = { mode: 'you', hist: [], i: 0, cur: -1, picks: {} }, tab = 'grid';
 const qbox = () => $('#quizview');
 const qHist = () => { try { return JSON.parse(ls.get('qzh', '[]')); } catch { return []; } };
+function applyViews() {
+  const g = tab === 'grid', m = mode === 'map';
+  $('#grid').hidden = !(g && !m); $('#quizview').hidden = tab !== 'quiz'; $('#mapview').hidden = !(g && m);
+  if (g && m) openMap();
+}
+$('#quizbtn').onclick = () => { hap(8); sfx.tap(); setTabVT(tab === 'quiz' ? 'grid' : 'quiz'); };
 function setTab(t) {
   tab = t; document.body.dataset.tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
-  $('#grid').hidden = t !== 'grid'; $('#quizview').hidden = t !== 'quiz'; if (t !== 'grid') $('#none').hidden = true; else { refresh(); renderDaily(); }
+  $('#quizbtn').classList.toggle('on', t === 'quiz'); applyViews(); if (t !== 'grid') $('#none').hidden = true; else { refresh(); renderDaily(); }
   if (t === 'quiz') quizHome(); scrollTo({ top: 0 });
 }
+
+/* ---------- Carte du monde ---------- */
+const NEARB = { vil: ['pra', 'riv', 'ind', 'lab'], pra: ['for', 'riv', 'vil', 'sav'], for: ['pra', 'riv', 'gro', 'mar'], jun: ['mar', 'riv', 'for'], tai: ['for', 'tou', 'riv', 'mon'], tou: ['tai', 'ban'], ban: ['tou', 'lfr'], des: ['can', 'sav', 'rui'],
+  sav: ['des', 'pra', 'riv'], can: ['des', 'mon', 'gro'], mon: ['for', 'gro', 'tai', 'can'], vol: ['mon', 'gro', 'can'], gro: ['mon', 'for'], mar: ['for', 'riv', 'jun'], riv: ['pra', 'for', 'mar'], lch: ['lag', 'rec', 'pra', 'vil'],
+  lfr: ['ple', 'tai', 'tou', 'ban'], lag: ['lch', 'rec'], rec: ['lag', 'lch', 'ple'], ple: ['lch', 'lfr', 'rec', 'aby'], aby: ['ple'], rui: ['for', 'des', 'pra'], hau: ['vil', 'for'], ind: ['vil'], cie: [], esp: [], lab: ['vil', 'ind'] };
+const MS = { L: null, map: null, pins: null, me: null, center: null, ctx: null, show: ls.get('mapshow', 'unlocked') === 'all' ? 'all' : 'unlocked', manual: ls.get('mapbiome', ''), tile: null, busy: 0, started: false };
+const loadLeaflet = () => MS.L ? Promise.resolve(MS.L) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'; sc.onload = () => res(MS.L = window.L); sc.onerror = rej; document.head.appendChild(sc); });
+const fetchT = (u, ms = 4500) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal }).then(r => { if (!r.ok) throw 0; return r.json(); }); };
+async function detectBiome(lat, lon) { // environnement local déduit de la position (latitude + relief + nature du lieu)
+  const a = Math.abs(lat); let b = a > 75 ? 'ban' : a > 66 ? 'tou' : a > 55 ? 'tai' : a > 30 ? 'for' : a > 15 ? 'sav' : 'jun', label = 'Climat estimé';
+  const [elev, geo] = await Promise.all([fetchT(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`).catch(() => null), fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr&lat=${lat}&lon=${lon}`).catch(() => null)]);
+  const el = elev && elev.elevation ? elev.elevation[0] : 0, cold = a > 55, warm = a < 38;
+  if (geo) {
+    const c = geo.category, t = geo.type, ad = geo.address || {}; label = geo.name || ad.road || ad.suburb || ad.city || ad.town || ad.village || label;
+    if (c === 'natural' || c === 'water' || c === 'waterway' || c === 'boundary' && t === 'water') {
+      if (['sea', 'ocean', 'bay', 'strait'].includes(t)) b = 'ple'; else if (['beach', 'coastline', 'shingle', 'dune'].includes(t)) b = cold ? 'lfr' : 'lch'; else if (['water', 'river', 'stream', 'canal', 'lake', 'pond', 'reservoir'].includes(t) || c === 'waterway') b = 'riv';
+      else if (['wood', 'tree', 'forest'].includes(t)) b = a > 55 ? 'tai' : a < 15 ? 'jun' : 'for'; else if (['wetland', 'marsh', 'swamp', 'mud'].includes(t)) b = 'mar'; else if (['desert', 'sand'].includes(t)) b = 'des'; else if (['glacier'].includes(t)) b = 'ban';
+      else if (['peak', 'ridge', 'rock', 'cliff', 'bare_rock', 'scree', 'valley'].includes(t)) b = 'mon'; else if (['volcano'].includes(t)) b = 'vol'; else if (['cave_entrance'].includes(t)) b = 'gro'; else if (['grassland', 'heath', 'scrub', 'fell', 'meadow'].includes(t)) b = 'pra';
+    } else if (c === 'landuse') { if (['forest'].includes(t)) b = a > 55 ? 'tai' : a < 15 ? 'jun' : 'for'; else if (['farmland', 'meadow', 'grass', 'farmyard', 'orchard', 'vineyard', 'allotments'].includes(t)) b = 'pra'; else if (['industrial', 'quarry', 'railway', 'port'].includes(t)) b = 'ind'; else b = 'vil'; }
+    else if (c === 'historic' || t === 'castle' || t === 'ruins') b = 'rui'; else if (c === 'leisure' && ['park', 'garden', 'pitch', 'playground'].includes(t)) b = 'pra'; else if (c === 'place' && ['sea', 'ocean'].includes(t)) b = 'ple';
+    else if (['highway', 'building', 'amenity', 'shop', 'tourism', 'office', 'place', 'railway', 'man_made', 'craft'].includes(c)) b = ['industrial'].includes(t) ? 'ind' : 'vil';
+    if (b === 'ple' && ad.country_code && false) b = 'lch';
+  }
+  if (el > 1700 && !['ple', 'riv', 'vil', 'ind'].includes(b)) b = el > 3200 && a > 40 ? 'ban' : 'mon';
+  void warm; return { biome: b, label };
+}
+function pinsFor(b, show, lat, lon) {
+  const own = id => store.items.has(id), near = new Set(NEARB[b] || []), cand = [];
+  for (let id = 1; id <= 1025; id++) {
+    const d = INFO.s[id]; if (!d || !d.bi || !d.bi.length) continue; if (show === 'unlocked' && !own(id)) continue;
+    let sc = d.bi[0] === b ? 3 : d.bi.includes(b) ? 2 : near.has(d.bi[0]) ? 1 : d.bi.some(x => near.has(x)) ? .6 : d.bi[0] === 'cie' ? .5 : 0;
+    if (sc < .5) continue; const leg = d.fl && (d.fl[1] || d.fl[2]); if (leg) sc *= .08;
+    cand.push([id, sc * (.3 + (d.cr || 45) / 255)]);
+  }
+  let h = 2166136261; for (const c of `${new Date().toISOString().slice(0, 10)}|${lat.toFixed(2)}|${lon.toFixed(2)}|${b}|${show}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const rnd = () => { h = Math.imul(h ^ h >>> 15, 2246822519); h ^= h >>> 13; h = Math.imul(h, 3266489917); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const out = [], seenCh = new Set(), N = show === 'unlocked' ? 26 : 22, cl = Math.cos(lat * Math.PI / 180) || 1, R = b === 'ple' ? 1.5 : 1;
+  const spot = () => { for (let t = 0; t < 40; t++) { const ang = rnd() * 6.2832, rad = (300 + Math.sqrt(rnd()) * 3200) * R, la = lat + rad * Math.sin(ang) / 111320, lo = lon + rad * Math.cos(ang) / (111320 * cl);
+    if (out.every(o => Math.hypot((o.lat - la) * 111320, (o.lon - lo) * 111320 * cl) > 620 * R)) return [la, lo]; } return null; };
+  while (out.length < N && cand.length) {
+    const tot = cand.reduce((a, c) => a + c[1], 0); let r = rnd() * tot, k = 0; while (k < cand.length - 1 && (r -= cand[k][1]) > 0) k++;
+    const [id] = cand.splice(k, 1)[0], ch = INFO.s[id].ch; if (seenCh.has(ch)) continue; seenCh.add(ch);
+    const sp = spot(); if (sp) out.push({ id, lat: sp[0], lon: sp[1] });
+  }
+  return out;
+}
+function renderPins() {
+  if (!MS.map || !MS.center || !MS.ctx || !INFO) return; const L = MS.L, b = MS.manual || MS.ctx.biome;
+  MS.pins.clearLayers(); const list = pinsFor(b, MS.show, MS.center[0], MS.center[1]);
+  list.forEach((p, i) => { const [, fr, , , , , types] = P[p.id - 1], it = store.items.get(p.id), img = MS.show === 'unlocked' ? (it ? (it.turl || it.url) : ART(p.id)) : (quizPic(p.id) || ART(p.id));
+    const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', iconSize: [56, 56], iconAnchor: [28, 28], html: `<div class="mpin ${it ? '' : 'lock'}" style="--c:${TYPES[types[0]][1]};--d:${(i * 0.03).toFixed(2)}s"><img src="${img}" alt="${esc(fr)}" onerror="this.onerror=null;this.src='${ART(p.id)}'">${it ? '' : '<i>🔒</i>'}</div>` }), title: fr });
+    m.on('click', () => { hap(8); sfx.tap(); $('#dtitle').textContent = '🌍 ' + fr; $('#dbody').innerHTML = ficheSections(p.id); $('#dbody').scrollTop = 0; $('#ddlg').showModal(); }); m.addTo(MS.pins); });
+  const bn = BIOMES[b];
+  $('#mapinfo').innerHTML = list.length ? `${bn[1]} <b>${bn[0]}</b>${MS.manual ? ' (choisi)' : ''} · ${list.length} Pokémon autour de ${MS.manual ? 'ce point' : 'toi'}${MS.show === 'unlocked' ? ' · seulement tes Pokémon débloqués' : ' · tous les Pokémon qui y vivent'}.<br><small>Touche la carte pour explorer un autre endroit.</small>` : `${bn[1]} <b>${bn[0]}</b> · aucun Pokémon débloqué ne vit ici. Passe en « Tous » ou ajoute des stickers !`;
+}
+async function mapAt(lat, lon, zoom, label) {
+  MS.center = [lat, lon]; MS.ctx = null; const tk = ++MS.busy; $('#mapinfo').textContent = 'Analyse du lieu…';
+  if (zoom) MS.map.setView([lat, lon], zoom, { animate: true });
+  if (MS.me) MS.me.setLatLng([lat, lon]); const ctx = await detectBiome(lat, lon); if (tk !== MS.busy) return; MS.ctx = ctx;
+  try { await loadInfo(); } catch { $('#mapinfo').textContent = 'Données indisponibles.'; return; } renderPins();
+}
+function mapLocate() {
+  if (!navigator.geolocation) { $('#mapinfo').textContent = 'La géolocalisation n’est pas disponible. Touche la carte pour choisir un endroit.'; return; }
+  $('#mapinfo').textContent = 'Recherche de ta position…';
+  navigator.geolocation.getCurrentPosition(p => { MS.me = MS.me || MS.L.marker([p.coords.latitude, p.coords.longitude], { icon: MS.L.divIcon({ className: '', iconSize: [20, 20], html: '<div class="mme"></div>' }), interactive: false, zIndexOffset: -500 }).addTo(MS.map); mapAt(p.coords.latitude, p.coords.longitude, 13); },
+    () => { $('#mapinfo').innerHTML = 'Position refusée ou indisponible. <b>Touche la carte</b> pour explorer un endroit, ou autorise la localisation puis « 📍 Ma position ».'; }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 120000 });
+}
+const tileUrl = () => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+async function openMap() {
+  if (MS.started) { setTimeout(() => MS.map && MS.map.invalidateSize(), 60); return; } MS.started = true;
+  $('#mapbiome').innerHTML = '<option value="">🧭 Environnement : automatique</option>' + Object.entries(BIOMES).map(([k, v]) => `<option value="${k}">${v[1]} ${v[0]}</option>`).join(''); $('#mapbiome').value = MS.manual;
+  $('#mapshow').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === MS.show));
+  try { await loadLeaflet(); } catch { MS.started = false; $('#mapinfo').textContent = 'La carte n’a pas pu se charger (connexion nécessaire).'; return; }
+  const L = MS.L; MS.map = L.map('mapbox', { zoomControl: true, worldCopyJump: true, attributionControl: true }).setView([46.6, 2.4], 5);
+  MS.tile = L.tileLayer(tileUrl(), { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(MS.map); MS.pins = L.layerGroup().addTo(MS.map);
+  MS.map.on('click', e => { hap(8); mapAt(e.latlng.lat, e.latlng.lng, Math.max(MS.map.getZoom(), 12)); });
+  setTimeout(() => MS.map.invalidateSize(), 80); mapLocate();
+}
+$('#maploc').onclick = () => { hap(8); MS.manual = ''; ls.set('mapbiome', ''); $('#mapbiome').value = ''; if (MS.map) mapLocate(); else openMap(); };
+$('#mapbiome').onchange = e => { MS.manual = e.target.value; ls.set('mapbiome', MS.manual); renderPins(); };
+$('#mapshow').onclick = e => { const b = e.target.closest('button'); if (!b) return; hap(8); sfx.tap(); MS.show = b.dataset.s; ls.set('mapshow', MS.show); $('#mapshow').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderPins(); };
 
 /* ---------- Pokémon du jour ---------- */
 const dailyId = () => { const own = [...store.items.keys()].sort((a, b) => a - b); if (!own.length) return 0; const k = new Date().toISOString().slice(0, 10); let h = 2166136261; for (const c of k) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return own[(h >>> 0) % own.length]; };
