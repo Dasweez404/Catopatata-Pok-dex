@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-08.15">
+<meta name="build" content="2026-12-08.16">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1104,10 +1104,10 @@ let lastCount = -1;
 function refresh(animate) {
   const q = norm($('#q').value.trim()); let shown = 0, i = 0;
   const per = genView();
-  if (fGen && !per[fGen] && fSt !== 'miss') { fGen = 0; }
+  if (fGen && !per[fGen] && fSt !== 'miss' && !fBiomes.size) { fGen = 0; }
   for (const [id, c] of cards) {
     const have = store.items.has(id);
-    const ok = (!!per[c.gen] || fSt === 'miss') && (!q || matchQ(id, c, q)) && (!fGen || c.gen === fGen) && (!fTypes.size || c.types.some(t => fTypes.has(t))) && (!fBiomes.size || (INFO && INFO.s[id].bi && INFO.s[id].bi.some(b => fBiomes.has(b)))) && (fSt === 'all' || (fSt === 'fav' ? favs.has(id) : (fSt === 'have') === have));
+    const ok = (!!per[c.gen] || fSt === 'miss' || fBiomes.size > 0) && (!q || matchQ(id, c, q)) && (!fGen || c.gen === fGen) && (!fTypes.size || c.types.some(t => fTypes.has(t))) && (!fBiomes.size || (INFO && INFO.s[id].bi && INFO.s[id].bi.some(b => fBiomes.has(b)))) && (fSt === 'all' || (fSt === 'fav' ? favs.has(id) : (fSt === 'have') === have));
     c.el.hidden = !ok; shown += ok;
     if (ok && animate && i < 48) { c.el.classList.remove('pre'); c.el.classList.remove('in'); void c.el.offsetWidth; c.el.style.setProperty('--i', i * .32); c.el.classList.add('in'); i++; }
   }
@@ -1139,7 +1139,7 @@ $('#fchips').onclick = e => { const b = e.target.closest('.fc'); if (!b) return;
 function renderFilters() {
   const per = genView(), tc = {}; for (const [id, c] of cards) if (per[c.gen]) for (const t of c.types) { (tc[t] ||= [0, 0])[1]++; if (store.items.has(id)) tc[t][0]++; }
   const bc = {};
-  if (INFO) { for (const [id, c] of cards) if (per[c.gen]) for (const b of INFO.s[id].bi || []) { (bc[b] ||= [0, 0])[1]++; if (store.items.has(id)) bc[b][0]++; } }
+  if (INFO) { for (const [id, c] of cards) for (const b of INFO.s[id].bi || []) { (bc[b] ||= [0, 0])[1]++; if (store.items.has(id)) bc[b][0]++; } }
   else loadInfo().then(() => fdlg.open && renderFilters()).catch(() => {});
   const keep = $('#fbody').scrollTop, gens = Object.keys(per).map(Number).sort((a, b) => a - b);
   $('#fbody').innerHTML = `
