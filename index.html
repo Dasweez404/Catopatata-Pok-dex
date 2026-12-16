@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Pokédex</title>
-<meta name="build" content="2026-12-08.14">
+<meta name="build" content="2026-12-08.15">
 <meta name="theme-color" content="#e0323f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pokédex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2150,7 +2150,7 @@ async function pinsFor(b, show, lat, lon, ctx) {
     const i = order[q], [la, lo] = spots[i]; let t = ter ? ter[i] : 'any'; if (ter && !t) continue; if (t === 'bg') t = ctx.biome === 'vil' && (ctx.el || 0) < 700 ? 'urban' : 'open';
     if (!out.every(o => Math.hypot((o.lat - la) * 111320, (o.lon - lo) * 111320 * cl) > 600)) continue;
     const set = forced ? forcedSet : allowedBiomes(t, lat, ctx, sea), key = forced ? 'f' : t; if (!forced && !set.size) continue;
-    const cand = poolFor(key, set).filter(c => !seenCh.has(INFO.s[c[0]].ch)); if (!cand.length) continue;
+    const all = poolFor(key, set), cand = all.length > 25 ? all.filter(c => !seenCh.has(INFO.s[c[0]].ch)) : all.filter(c => !out.some(o => o.id === c[0])); if (!cand.length) continue; // milieu rare : on autorise toute une famille (Zébibron ET Zéblitz)
     let r = rnd() * cand.reduce((a, c) => a + c[1], 0), k = 0; while (k < cand.length - 1 && (r -= cand[k][1]) > 0) k++;
     const id = cand[k][0]; seenCh.add(INFO.s[id].ch); out.push({ id, lat: la, lon: lo, t });
   }
